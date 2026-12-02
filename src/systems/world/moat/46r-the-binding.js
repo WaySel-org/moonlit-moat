@@ -1,5 +1,5 @@
   // ---------- The Binding: five landmarks to take before the Eye can be fought (Loremaster) ----------
-  // After Season 1's ending beat, with all four shards, the Eye still hides in the moon's dark half. To drag it down
+  // In Story mode, right after the wedding preface: the Eye hides in the moon's dark half. To drag it down
   // the hero takes the five puzzle sites in the wildlands as landmarks. Beside each banner pole a rift to Ashfall hangs
   // open, and the dead pour out of it to guard the banner: solve the site's puzzle, then stand in the ring and raise the
   // moon banner while the rift sends more of the dead to stop you. Raising it seals that rift for good, and the dead
@@ -89,7 +89,9 @@
   // ----- Starting, raising, binding -----
   function lmCheckStart() {
     const pr = lmProg();
-    if (!storyOn() || pr.bindOn || pr.eyeDone || !pr.s1end || shardCount() < CHAPTERS.length) return;
+    // Story mode: the Binding starts as soon as the wedding preface has played, so the landmarks, their rifts and
+    // the dead are there from the start of the story
+    if (!storyOn() || pr.bindOn || pr.eyeDone || !pr.s1open) return;
     if (G.story.pending || !ui.banner.hidden || G.world !== 'moat' || (G.state !== 'explore' && G.state !== 'interlude')) return;
     pr.bindOn = 1; saveGame();
     moonEyeOpen(10); moonGlance(4);
