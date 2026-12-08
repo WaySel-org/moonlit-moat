@@ -71,20 +71,27 @@
       [-1, 1].forEach(s => add(body, new THREE.BoxGeometry(0.42, 1.5, 0.42), mat, s * 1.05, 2.4, 0.1, 0, 0, s * 0.18));
       return { g, body, mat, eyeMat, godName: 'The Cyclops', godHue: 0.09 };
     },
-    // Hydra (Greek myth): many heads on long necks, striking the ground in turn
-    hydra() {
-      const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const mat = mLam(0x2a5a4a);
-      add(body, new THREE.SphereGeometry(1.1, 10, 8), mat, 0, 1.0, 0).scale.set(1, 0.75, 1.2);
-      const eye = mBas(0xffd04a), neckGeo = new THREE.CylinderGeometry(0.12, 0.2, 2.2, 6), headGeo = new THREE.BoxGeometry(0.35, 0.28, 0.55), eyeGeo = new THREE.SphereGeometry(0.05, 5, 4);
-      const necks = [], heads = [];
+    // The Ninefold (hydra broods, after the Greek myth): many heads on long necks, two more hidden in the shoulders
+    // that burst out when it is wounded. One block figure recoloured per brood (see HYDRA_BROODS below); the Fire
+    // brood wears a bone crown on its centre head, the Frost brood a frill behind every head.
+    hydra(p) {
+      const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const mat = mLam(p.hide), glow = mBas(p.glow);
+      add(body, new THREE.SphereGeometry(1.1, 10, 8), mat, 0, 1.0, 0).scale.set(p.bulk, 0.75, 1.2 * p.bulk);
+      add(body, new THREE.BoxGeometry(1.3 * p.bulk, 0.3, 1.7), mLam(p.belly), 0, 0.5, 0.1);
+      const neckGeo = new THREE.CylinderGeometry(0.12, 0.2, 2.2, 6), headGeo = new THREE.BoxGeometry(0.35, 0.28, 0.55), eyeGeo = new THREE.SphereGeometry(0.05, 5, 4), mouthGeo = new THREE.BoxGeometry(0.22, 0.05, 0.1);
+      const frillGeo = p.frill && new THREE.PlaneGeometry(0.9, 0.55), frillMat = p.frill && new THREE.MeshBasicMaterial({ color: p.frill, side: THREE.DoubleSide });
+      const necks = [], heads = [], frills = [];
       [-0.9, -0.45, 0, 0.45, 0.9, -1.3, 1.3].forEach((a, i) => {
         const n = new THREE.Group(); body.add(n); necks.push(n); n.visible = i < 5;
-        const lift = i < 5 ? 0 : -0.35;
+        const lift = i < 5 ? 0 : -0.35, hx = Math.sin(a) * 1.6, hy = 3.25 + lift, hz = 0.75 + Math.cos(a) * 0.3;
         add(n, neckGeo, mat, Math.sin(a) * 0.9, 2.2 + lift, 0.4 + Math.cos(a) * 0.3, 0.3, 0, -a * 0.8);
-        heads.push(add(n, headGeo, mat, Math.sin(a) * 1.6, 3.25 + lift, 0.75 + Math.cos(a) * 0.3));
-        add(n, eyeGeo, eye, Math.sin(a) * 1.6, 3.33 + lift, 1.03 + Math.cos(a) * 0.3);
+        heads.push(add(n, headGeo, mat, hx, hy, hz));
+        [-0.08, 0.08].forEach(x => add(n, eyeGeo, glow, hx + x, hy + 0.08, hz + 0.28));
+        add(n, mouthGeo, glow, hx, hy - 0.1, hz + 0.26);
+        if (p.crown && i === 2) add(n, new THREE.ConeGeometry(0.16, 0.5, 5), mLam(0xc9c0a8), hx, hy + 0.38, hz - 0.05);
+        if (frillGeo) frills.push(add(n, frillGeo, frillMat, hx, hy + 0.12, hz - 0.3, -0.3));
       });
-      return { g, body, mat, necks, heads, godName: 'The Hydra', godHue: 0.38 };
+      return { g, body, mat, glow, necks, heads, frills, godName: p.name, godHue: p.hue };
     },
     // Original tyrants, after the first Ascension
     // Vorrask: a hollow, masked king of the void who rules what the spirit realm swallows
@@ -119,6 +126,17 @@
       return { g, body, halo, godName: 'Kael Thurnis, the Star-Devourer', godHue: 0.04 };
     }
   };
+  // The three hydra broods: ids hydra-creep, hydra-fire, hydra-frost (models, sounds and content key off these).
+  // hp, speed and dmg are the brood multipliers on the old single Hydra (2600 health); env names the environment that wakes it.
+  const HYDRA_BROODS = {
+    'hydra-creep': { name: 'Creep Hydra, the Mire Mother', env: 'Creeping Mist', hide: 0x3a4a3e, belly: 0x8e8a6a, glow: 0x9aff4a, bulk: 1.15, hue: 0.27, size: 1.3, hp: 1.15, speed: 0.85, dmg: 1, venom: true,
+      lore: 'The eldest of the Ninefold crawls up out of the marsh. Its globs leave poison pools, its egg sacs hatch if you leave them, and its wounds close unless heavy blows rend them open.' },
+    'hydra-fire': { name: 'Fire Hydra, the Crowned Hunger', env: 'Ember Storm', hide: 0x4a3228, belly: 0x6a4a3a, glow: 0xff9a2e, bulk: 1, hue: 0.08, size: 1.2, hp: 1, speed: 1, dmg: 1.2, crown: true,
+      lore: 'A hydra crowned in bone rises from the burnt ground and hits harder than any of its kin. When its seams glow it heals twice as fast: close them with a heavy blow.' },
+    'hydra-frost': { name: 'Frost Hydra, the Rime Bloom', env: 'Aurora', hide: 0x2e4658, belly: 0x6e8a90, glow: 0x8fe6ff, frill: 0x3e6a70, bulk: 0.9, hue: 0.53, size: 1.15, hp: 0.9, speed: 1.2, dmg: 1,
+      lore: 'Something blooms under the moat ice. The fastest of the Ninefold skims the ground like a comet, and every shard it spits chills. When the lilies open, step between them.' }
+  };
+  Object.entries(HYDRA_BROODS).forEach(([type, p]) => { MYTH_BUILD[type] = () => MYTH_BUILD.hydra(p); });
   // tier: world tier at which it can wake. asc: Ascension at which it can wake (either unlocks it).
   const MYTHS = [
     { type: 'minotaur', name: 'The Minotaur', ai: 'stalker', size: 1.6, hp: 480, xp: 6, tier: 1, bar: 3.0, lore: 'A bull-headed giant tramples out of the old forest. When it lowers its horns, get off the line.' },
@@ -127,7 +145,7 @@
     { type: 'basilisk', name: 'The Basilisk', ai: 'guard', size: 1.9, hp: 1300, xp: 7, tier: 2, venom: true, shotDmg: 10, bar: 1.6, lore: 'The serpent king. Its crowned front turns blades and its gaze turns flesh to stone: look away when its eyes flare. Its brood strikes from behind.' },
     { type: 'kitsune', name: 'The Kitsune', ai: 'ranged', size: 1.6, hp: 750, xp: 7, tier: 3, shotDmg: 14, bar: 1.6, lore: 'A nine-tailed fox spirit. It blinks away, splits into illusions and charms the careless. Only the real one bleeds.' },
     { type: 'cyclops', name: 'The Cyclops', ai: 'godling', grounded: true, titan: true, size: 1.2, hp: 2400, xp: 18, tier: 3, bar: 5.0, lore: 'A one-eyed giant who commands every creature near it. Its war cry sends them at you; fight it alone if you can.' },
-    { type: 'hydra', name: 'The Hydra', ai: 'godling', grounded: true, size: 1.2, hp: 2600, xp: 11, tier: 4, venom: true, shotDmg: 10, bar: 4.4, lore: 'Many heads, one hunger. Its wounds close as you watch unless heavy blows rend them open.' },
+    ...Object.entries(HYDRA_BROODS).map(([type, b]) => ({ type, name: b.name, ai: 'godling', grounded: true, brood: true, size: b.size, hp: Math.round(2600 * b.hp), speed: b.speed, dmg: b.dmg, venom: !!b.venom, xp: 11, tier: 4, shotDmg: 10, bar: 4.4, lore: b.lore })),
     { type: 'saltmarrow', name: 'Admiral Saltmarrow', ai: 'melee', size: 1.6, hp: 900, xp: 9, asc: 1, speed: 1.0, bar: 3.4, lore: 'A drowned admiral walks out of the lake. He throws his anchor to haul you in.' },
     { type: 'vorrask', name: 'Vorrask, the Hollow Sovereign', ai: 'godling', size: 1.2, hp: 1600, xp: 12, asc: 1, bar: 4.0, lore: 'A masked king of the void, risen from what the Veil devoured. Its rifts drink your mana.' },
     { type: 'thurnis', name: 'Kael Thurnis, the Star-Devourer', ai: 'godling', size: 1.25, hp: 2000, xp: 14, asc: 2, bar: 4.4, lore: 'A conqueror from beyond the sky. He burns worlds for sport and calls the stars down on you.' }
@@ -139,7 +157,7 @@
     const bar = document.createElement('div'); bar.className = 'cbar'; bar.hidden = true; bar.innerHTML = '<span></span><div class="ct"><i></i></div>'; $('#cbars').appendChild(bar);
     CREEP_NAME[M.type] = M.name; CREEP_BASE[M.type] = M.hp; CREEP_BAR_H[M.type] = M.bar;
     const c = Object.assign(parts, { type: M.type, realm: 'material', ai: M.ai, mythic: true, myth: M, summoned: false, size: M.size, xpMult: M.xp,
-      grounded: !!M.grounded, venom: !!M.venom, shotDmg: M.shotDmg, speed: M.speed, guard: M.ai === 'guard',
+      grounded: !!M.grounded, venom: !!M.venom, shotDmg: M.shotDmg, speed: M.speed, hydra: !!M.brood, guard: M.ai === 'guard',
       isCreep: true, alive: false, respawn: Infinity, pos: parts.g.position, radius: M.ai === 'godling' ? 1.5 : 1.0, hitY: M.ai === 'godling' ? 2 : 1.2, markY: M.bar + 0.6,
       hp: 1, max: 1, mult: 1, lv: 1, facing: 0, cool: 1, atk: null, stun: 0, flash: 0, leash: false,
       wander: new THREE.Vector3(), home: new THREE.Vector3(), tele: makeTele(), bar, barFill: bar.querySelector('i'), barLabel: bar.querySelector('span'),
@@ -169,8 +187,19 @@
     }
     return null;
   }
+  // The Ninefold: one brood awake at a time, and the environment picks which. Any other environment wakes a random
+  // brood, preferring one not yet slain this run.
+  G.hydraSlain = {};
+  function hydraWanted() {
+    const broods = mythics.filter(c => c.myth.brood);
+    if (broods.some(c => c.alive)) return null;
+    const env = broods.find(c => HYDRA_BROODS[c.type].env === G.env.name); if (env) return env.type;
+    const fresh = broods.filter(c => !G.hydraSlain[c.type]), pick = fresh.length ? fresh : broods;
+    return pick[Math.floor(Math.random() * pick.length)].type;
+  }
   function wakeMythic() {
-    const pool = mythics.filter(c => !c.alive && mythUnlocked(c.myth));
+    const want = hydraWanted();
+    const pool = mythics.filter(c => !c.alive && mythUnlocked(c.myth) && (!c.myth.brood || c.type === want));
     if (!pool.length) return false;
     // Prefer the ones you have not met most recently
     pool.sort((a, b) => (a.lastWoke || 0) - (b.lastWoke || 0));
@@ -193,7 +222,7 @@
     wakeMythic();
   }
   function mythicDied(c) {
-    c.summoned = false; G.mythKills++;
+    c.summoned = false; G.mythKills++; if (c.myth.brood) G.hydraSlain[c.type] = true;
     const m = tierMult(worldTier());
     reward(0, 150 * m * (1 + G.ascension), c.pos.clone().add(new THREE.Vector3(0, 3.4, 0)));
     showBanner(`${c.myth.name} is slain`, 'A great bounty and a relic lie where it fell.', 'title'); bannerTimer = 3;
@@ -214,5 +243,5 @@
   }
   function resetMythics() {
     mythics.forEach(c => { mkEndAct(c); c.alive = false; c.summoned = false; c.g.visible = false; c.tele.hide(); c.bar.hidden = true; c.respawn = Infinity; c.atk = null; });
-    G.mythClock = 0; G.mythKills = 0;
+    G.mythClock = 0; G.mythKills = 0; G.hydraSlain = {};
   }
