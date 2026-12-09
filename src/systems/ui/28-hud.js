@@ -33,6 +33,7 @@
       : it.kind === 'beast' ? (PR.level >= BEAST_TYPES[it.b.type].level ? `${keyLabel('KeyE')} \u00b7 Ride the ${BEAST_TYPES[it.b.type].name}` : `Ride the ${BEAST_TYPES[it.b.type].name} at level ${BEAST_TYPES[it.b.type].level} (you are ${PR.level})`)
       : it.kind === 'dismount' ? `${keyLabel('KeyE')} \u00b7 Dismount the ${BEAST_TYPES[P.mount.type].name}`
       : it.kind === 'wgate' ? `${keyLabel('KeyE')} \u00b7 World Gate: travel between worlds`
+      : it.kind === 'nine' ? it.label
       : it.kind === 'survivor' ? (G.story.unlocked.ash ? `${keyLabel('KeyE')} \u00b7 Lead the survivor to safety` : 'The survivor is too frightened to move. Ashfall is still sealed.')
       : `${keyLabel('KeyE')} \u00b7 Moon Shrine`;
     else if (!G.shop && G.world !== 'moat') prompt = worldPrompt();
