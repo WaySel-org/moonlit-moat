@@ -7,11 +7,11 @@
   const mkV = new THREE.Vector3(), mkV2 = new THREE.Vector3(), mkUp = new THREE.Vector3();
   const mkWord = (c, text, col) => floatText(text, c.pos.clone().add(mkUp.set(0, (CREEP_BAR_H[c.type] || 3) + 0.9, 0)), 'word', col || '#ffd36a');
   const mkGlob = new THREE.MeshBasicMaterial({ color: 0x9aff4a });
-  // A shot from any point, aimed at the hero's chest; dmg overrides the owner's shotDmg
-  function mkShot(c, from, speed, mat, dmg) {
+  // A shot from any point, aimed at the hero's chest; dmg overrides the owner's shotDmg, onHit runs when it lands
+  function mkShot(c, from, speed, mat, dmg, onHit) {
     const m = new THREE.Mesh(cshotGeo, mat || cshotMat); m.position.copy(from); scene.add(m);
     const v = new THREE.Vector3(player.position.x - from.x, player.position.y + 1.1 - from.y, player.position.z - from.z).normalize().multiplyScalar(speed);
-    cshots.push({ m, v, t: 0, c, dmg });
+    cshots.push({ m, v, t: 0, c, dmg, onHit });
   }
   // Whether the hero stands in a lane that starts at `at`
   function mkInLane(at, f, len, w) {
@@ -254,31 +254,210 @@
   cyc.aura = new THREE.Mesh(new THREE.RingGeometry(0.96, 1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xff8a3a, transparent: true, opacity: 0.4, depthWrite: false }));
   cyc.aura.position.y = 0.06; cyc.g.add(cyc.aura);
 
+  // ---------- The Ninefold: three hydra broods (hydra-creep, hydra-fire, hydra-frost) ----------
+  // Shared: Regrowth (1.2% a second unless Rend holds the wounds open), two more heads at half health, and a barrage
+  // that coils for 0.6 s and then fires head by head, 0.22 s apart. Numbers and the reasons for them: RACE.md.
+  const hydLive = c => c.alive && c.realm === realmKey() && G.state !== 'dead';
+  const hydEmber = new THREE.MeshBasicMaterial({ color: 0xff9a2e }), hydIce = new THREE.MeshBasicMaterial({ color: 0x8fe6ff });
+  function hydTick(c, dt, d, word, col) {
+    const tt = uTime.value;
+    c.necks.forEach((n, i) => { n.rotation.x = -0.35 * (c.coil || 0) + Math.sin(tt * 2 + i * 1.3) * 0.06; n.rotation.z = Math.sin(tt * 1.4 + i) * 0.04; });
+    c.frills.forEach(f => f.scale.setScalar(Math.max(1, f.scale.x - dt * 1.5)));
+    c.seamT -= dt; c.sealT -= dt;
+    if (c.hp < c.max && !(c.rend > 0) && c.sealT <= 0) {
+      c.hp = Math.min(c.max, c.hp + c.max * 0.012 * (c.seamT > 0 ? 2 : 1) * dt);
+      c.regenT -= dt; if (c.regenT <= 0 && d < 30) { c.regenT = 5; mkWord(c, word, col); }
+    }
+  }
+  function hydHeads(c, rage) {
+    c.necks[5].visible = c.necks[6].visible = true; mkWord(c, 'Two more heads!', '#ffd36a');
+    [5, 6].forEach(i => { c.heads[i].getWorldPosition(mkV); burst(mkV.x, mkV.y, mkV.z, 20, 5); });
+    mkEndAct(c); rage(c);
+  }
+  // The barrage: fire(head position, head index) once per visible head (the Fire brood's crown, head 2, holds back)
+  function hydVolley(c, word, col, fire, noCrown) {
+    mkWord(c, word, col); sfx('cast');
+    const idx = c.heads.map((h, i) => i).filter(i => c.necks[i].visible && !(noCrown && i === 2)), dur = 0.6 + idx.length * 0.22;
+    idx.forEach((i, k) => after(0.6 + k * 0.22, () => { if (hydLive(c)) { c.heads[i].getWorldPosition(mkV); burst(mkV.x, mkV.y, mkV.z, 5, 3); fire(mkV, i); } }));
+    mkStand(c, dur, (c, k) => { const t = k * dur; c.coil = t < 0.6 ? t / 0.6 : 1 - (t - 0.6) / (dur - 0.6); }, c => { c.coil = 0; });
+    return dur;
+  }
+  // The sprint: a lane marked toward the hero (it tracks for the first 0.5 s), then a dash down it.
+  // o.mark(c, facing, end) runs as the tracking stops; o.done(c, facing) once the dash ends.
+  function hydSprint(c, o) {
+    c.kact = { t: 0, facing: yawTo(c.pos, player.position), dash: false, hit: false, marked: false, step(c, A, dt) {
+      if (!A.dash) {
+        if (A.t < 0.5) A.facing += clamp(angDiff(A.facing, yawTo(c.pos, player.position)), -3 * dt, 3 * dt);
+        else if (!A.marked) { A.marked = true; if (o.mark) o.mark(c, A.facing, c.pos.clone().addScaledVector(fwdOf(A.facing), o.len)); }
+        c.facing = A.facing; c.tele.lane(c.pos, A.facing, o.len, o.w, A.t / o.wind, c.pos.y);
+        c.body.rotation.x = o.lean * Math.min(1, A.t / o.wind);
+        if (A.t >= o.wind) { A.dash = true; A.t = 0; c.tele.hide(); sfx('swoosh'); G.shake = Math.max(G.shake, 0.25); }
+        return false;
+      }
+      if (mkDash(c, A, dt, o.sp, o.dmg, o.kb) && A.t < o.len / o.sp) return false;
+      if (o.done) o.done(c, A.facing);
+      return true;
+    }, end(c) { c.body.rotation.x = 0; } };
+  }
+
+  // Creep: mire pools poison whoever stands in them
+  const hydPools = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(patchGeo, new THREE.MeshBasicMaterial({ color: 0x9aff4a, transparent: true, opacity: 0, depthWrite: false })); m.visible = false; scene.add(m); tag(m, 2); return { m, t: 0, c: null }; });
+  function hydPool(c, at, y) {
+    const Pl = hydPools.find(p => !p.m.visible) || hydPools.reduce((a, b) => (a.t < b.t ? a : b));
+    Pl.c = c; Pl.t = 4; Pl.m.position.set(at.x, y + 0.07, at.z); Pl.m.scale.setScalar(1.4); Pl.m.visible = true;
+  }
+  // Creep: brood sacs that hatch into hydra hatchlings unless broken within 6 s
+  const hydSacGeo = new THREE.SphereGeometry(0.5, 8, 6), hydCoreGeo = new THREE.SphereGeometry(0.18, 6, 4), hydVenom = bas(0x9aff4a);
+  WORLD_BUILD.broodsac = () => {
+    const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const mat = lam(0x8e8a6a, { flatShading: true });
+    const sac = new THREE.Mesh(hydSacGeo, mat); sac.position.y = 0.45; sac.scale.set(1, 1.2, 1); body.add(sac);
+    const core = new THREE.Mesh(hydCoreGeo, hydVenom); core.position.set(0, 0.55, 0.32); body.add(core);
+    return { g, body, mat, legs: [] };
+  };
+  WORLD_BUILD.hydraling = () => {
+    const g = new THREE.Group(), body = new THREE.Group(); g.add(body); const mat = lam(0x3a4a3e, { flatShading: true });
+    mkSegGeo.forEach((geo, i) => { const m = new THREE.Mesh(geo, mat); m.position.set(Math.sin(i * 1.3) * 0.12, 0.17, 0.15 - i * 0.26); body.add(m); });
+    const head = new THREE.Mesh(mkHeadGeo, mat); head.position.set(0, 0.22, 0.42); body.add(head);
+    [-0.06, 0.06].forEach(x => { const e = new THREE.Mesh(mkEyeGeo, hydVenom); e.position.set(x, 0.29, 0.58); body.add(e); });
+    return { g, body, mat, legs: [] };
+  };
+  Object.assign(CREEP_NAME, { broodsac: 'Brood Sac', hydraling: 'Hydra Hatchling' }); Object.assign(CREEP_BASE, { broodsac: 40, hydraling: 30 }); Object.assign(CREEP_XP, { broodsac: 4, hydraling: 8 });
+  CREEP_BAR_H.broodsac = 1.4; CREEP_BAR_H.hydraling = 0.9;
+  const hydLair = { wave: true, solo: 'material', realm: 'lair', respawn: Infinity, onDeath: c => { c.realm = 'lair'; } };
+  const hydSacs = Array.from({ length: 3 }, () => addWorldCreep('broodsac', 'material', 'sac', Object.assign({ radius: 0.6 }, hydLair)));
+  const hydLings = Array.from({ length: 6 }, () => addWorldCreep('hydraling', 'material', 'stalker', Object.assign({ radius: 0.45, onBite: c => poisonHero(0.8 * c.mult * G.env.creepDmg, 3) }, hydLair)));
+  function hydRaise(h, at) { h.respawn = 0; const ok = raiseMob(h, at, 0, false); h.respawn = Infinity; if (!ok) h.realm = 'lair'; return ok; }
+  // A sac sits still and pulses faster as it ripens; at 6 s it bursts into a hatchling
+  CREEP_AI_FN.sac = (c, dt, d, groundY) => {
+    c.pos.y = groundY; c.ripe -= dt;
+    c.body.scale.setScalar(1 + 0.08 * Math.sin(uTime.value * (6 + (6 - c.ripe) * 3)));
+    if (c.ripe > 0) return;
+    const h = hydLings.find(x => !x.alive), at = c.pos.clone(); dropMob(c); c.realm = 'lair'; burst(at.x, 0.4, at.z, 14, 4); sfx('pop');
+    if (h && hydRaise(h, at)) { h.mother = c.mother; h.facing = yawTo(h.pos, player.position); h.cool = 0.8; floatText('hatched', at.clone().add(mkUp.set(0, 1.4, 0)), 'word', '#b8ff6a'); }
+  };
+  function hydSacsDrop(c) {
+    const f = yawTo(c.pos, player.position); let n = 0;
+    [-0.6, 0, 0.6].forEach((o, i) => {
+      const at = c.pos.clone().addScaledVector(fwdOf(f + o), 4.5), s = hydSacs[i];
+      if (s.alive || Math.abs(groundAt(at.x, at.z)) > 0.4) return;
+      if (hydRaise(s, at)) { s.ripe = 6; s.mother = c; s.cool = 99; n++; burst(at.x, 0.3, at.z, 10, 3); }
+    });
+    if (n) { mkWord(c, 'Brood Sacs', '#b8ff6a'); sfx('cast'); }
+    return n;
+  }
+  // Creep's rage: the mist breathes, 3 s on and 3 s off, brightening 0.8 s before it turns on
+  function hydMiasma(c, dt, d) {
+    if (!c.aura || !c.aura.visible) return;
+    c.miasT += dt; const ph = c.miasT % 6, on = ph < 3;
+    c.aura.material.opacity = on ? 0.55 + 0.1 * Math.sin(uTime.value * 8) : ph > 5.2 ? 0.25 + 0.3 * (ph - 5.2) / 0.8 : 0.08;
+    if (!on) return;
+    if (Math.random() < 0.5) { const a = Math.random() * TAU, r = Math.random() * 3.5; fwColor.setHSL(0.27, 0.9, 0.5); fwParticle(c.pos.x + Math.sin(a) * r, c.pos.y + 0.3, c.pos.z + Math.cos(a) * r, 0, 1.2, 0, fwColor, 0.8, false); }
+    if (d < 3.5 + 0.3 && P.iframe <= 0 && Math.abs(player.position.y - c.pos.y) < 2) poisonHero(0.8 * c.mult, 1);
+  }
+  function hydVenomVolley(c) {
+    hydVolley(c, 'Venom Volley', '#9aff4a', (p, i) => {
+      const at = i === 2 ? player.position.clone() : around(player.position, 2.5), y = Math.max(0, P.y);
+      groundStrike({ at, r: 1.6, wind: 0.9, dmg: 12, kb: 3, src: c, y, poison: 1.2 * c.mult, poisonT: 4, sound: 'hit' });
+      after(0.6, () => mkFall(at, 0.27, 1, 0.55)); after(0.9, () => { if (hydLive(c)) hydPool(c, at, y); });
+    });
+  }
+  // Fire: the crown's ring of fire, open on the side away from it, then its fireball in the centre
+  function hydCrown(c) {
+    mkWord(c, 'Crown of Fire', '#ff9a2e'); sfx('boss', c.type);
+    const pp = player.position.clone().setY(Math.max(0, P.y)), gap = yawTo(c.pos, pp);
+    for (let i = 1; i < 8; i++) { const a = gap + i / 8 * TAU; groundStrike({ at: pp.clone().add(mkV.set(Math.sin(a) * 3.6, 0, Math.cos(a) * 3.6)), r: 1.4, wind: 1.3, dmg: 18, kb: 4, src: c, fire: true, fireLife: 4, burn: 3, burnDps: 5 }); }
+    groundStrike({ at: pp, r: 2, wind: 1.9, dmg: 24, kb: 8, src: c, burn: 3, burnDps: 6 }); after(1.6, () => mkFall(pp, 0.08, 1, 0.6));
+  }
+  // Frost: two rings of frost roll outward, each with one gap
+  function hydWhiteout(c) {
+    mkWord(c, 'Whiteout', '#bfe8ff'); mkRing(c.pos, 9, 0x8fe6ff); sfx('boss', c.type);
+    [[3.5, 6, 0.9], [7, 10, 1.5]].forEach(([r, n, w], j) => {
+      const gap = Math.floor(Math.random() * n);
+      for (let i = 0; i < n; i++) { if (i === gap) continue; const a = (i + j * 0.5) / n * TAU; groundStrike({ at: c.pos.clone().add(mkV.set(Math.sin(a) * r, 0, Math.cos(a) * r)), r: 1.8, wind: w, dmg: 16, kb: 6, src: c, y: c.pos.y, chill: 0.45, chillT: 3, sound: j ? 'swoosh' : 'boom' }); }
+    });
+  }
+  // Frost: Comet Charge skims an S of three lanes (all marked at once), then three heads bite in a fan
+  function hydComet(c) {
+    const f0 = yawTo(c.pos, player.position), pts = [c.pos.clone()], fs = [];
+    for (let i = 0; i < 3; i++) {
+      const f = f0 + (i % 2 ? -0.55 : 0.55), to = pts[i].clone().addScaledVector(fwdOf(f), 5);
+      if ([0.33, 0.66, 1].some(k => Math.abs(groundAt(pts[i].x + (to.x - pts[i].x) * k, pts[i].z + (to.z - pts[i].z) * k)) > 0.4)) break;
+      pts.push(to); fs.push(f);
+    }
+    if (!fs.length) return hydBloom(c);
+    mkWord(c, 'Comet Charge', '#8fe6ff'); sfx('boss', c.type);
+    fs.forEach((f, i) => groundStrike({ at: pts[i].clone(), lane: true, facing: f, len: 5, w: 2.4, wind: 0.9 + i * 0.25, dmg: 18, kb: 6, src: c, y: c.pos.y, chill: 0.35, chillT: 2.5, sound: 'swoosh' }));
+    const n = fs.length;
+    c.kact = { t: 0, step(c, A) {
+      const k = clamp((A.t - 0.65) / 0.25, 0, n), i = Math.min(n - 1, Math.floor(k)), u = k - i;
+      c.pos.x = pts[i].x + (pts[i + 1].x - pts[i].x) * u; c.pos.z = pts[i].z + (pts[i + 1].z - pts[i].z) * u; c.pos.y = Math.min(0, groundAt(c.pos.x, c.pos.z));
+      c.facing = fs[i]; if (A.t > 0.65 && Math.random() < 0.8) burst(c.pos.x, c.pos.y + 0.3, c.pos.z, 3, 3);
+      if (A.t < 0.65 + 0.25 * n) return false;
+      const f = yawTo(c.pos, player.position);
+      [-0.5, 0, 0.5].forEach(o => groundStrike({ at: c.pos.clone().addScaledVector(fwdOf(f + o), 3.2), r: 1.8, wind: 0.7, dmg: 14, kb: 5, src: c, y: c.pos.y, chill: 0.4, chillT: 3, sound: 'hit' }));
+      return true;
+    } };
+  }
+  function hydBloom(c) {
+    hydVolley(c, 'Bloom Volley', '#8fe6ff', (p, i) => { c.frills[i].scale.setScalar(1.7); mkShot(c, p, 11, hydIce, 8, () => chillHero(2.5, 0.25)); });
+  }
+  const hydAura = new THREE.RingGeometry(0.96, 1, 48).rotateX(-Math.PI / 2);
+  mythics.filter(c => c.hydra).forEach(c => {
+    if (c.type === 'hydra-creep') { c.aura = new THREE.Mesh(hydAura, new THREE.MeshBasicMaterial({ color: 0x9aff4a, transparent: true, opacity: 0, depthWrite: false })); c.aura.position.y = 0.06; c.aura.scale.setScalar(3.5 / c.size); c.aura.visible = false; c.g.add(c.aura); }
+    // Fire: a heavy blow while the seams glow closes them
+    c.onHeavy = c => { if (!(c.seamT > 0)) return; c.seamT = 0; c.sealT = 5; c.stun = 0.8; mkWord(c, 'Seams closed', '#ffd36a'); sfx('heavyhit'); c.heads[2].getWorldPosition(mkV); burst(mkV.x, mkV.y - 1, mkV.z, 24, 5); };
+  });
+
   const mkDrain = n => { const had = P.mana; P.mana = Math.max(0, P.mana - n); if (had > P.mana) heroWord(`-${Math.round(had - P.mana)} mana`, '#b07aff', 2.9); };
   const MYTH_KITS = {
-    hydra: {
+    'hydra-creep': {
+      cd: 6.5,
+      tick(c, dt, d) { hydTick(c, dt, d, 'wounds bubbling shut', '#9aff4a'); hydMiasma(c, dt, d); },
+      rage(c) { hydHeads(c, c => { c.aura.visible = true; c.miasT = 3.5; mkWord(c, 'Miasma', '#9aff4a'); hydVenomVolley(c); }); },
+      abil: [
+        hydVenomVolley,
+        c => { mkWord(c, 'Mudslide', '#9aff4a'); sfx('boss', c.type); hydSprint(c, { wind: 0.9, len: 7, w: 3, sp: 14, dmg: 22, kb: 10, lean: 0.3,
+          done: (c, f) => { for (let i = 0; i < 3; i++) groundStrike({ at: c.pos.clone().addScaledVector(fwdOf(f), 2.2 + i * 1.9), r: 1.8, wind: 0.7 + i * 0.25, dmg: 16, kb: 5, src: c, y: c.pos.y, poison: 1.5 * c.mult, poisonT: 4, sound: 'hit' }); } }); },
+        c => { if (!hydSacsDrop(c)) hydVenomVolley(c); }
+      ]
+    },
+    'hydra-fire': {
       cd: 6,
       tick(c, dt, d) {
-        const tt = uTime.value;
-        c.necks.forEach((n, i) => { n.rotation.x = Math.sin(tt * 2 + i * 1.3) * 0.06; n.rotation.z = Math.sin(tt * 1.4 + i) * 0.04; });
-        // Regrows 1.2% of its health a second unless Rend holds its wounds open
-        if (c.hp < c.max && !(c.rend > 0)) {
-          c.hp = Math.min(c.max, c.hp + c.max * 0.012 * dt);
-          c.regenT -= dt; if (c.regenT <= 0 && d < 30) { c.regenT = 5; mkWord(c, 'regenerating', '#7affb0'); }
-        }
+        hydTick(c, dt, d, 'scars knitting', '#ffb43a');
+        const g = c.seamT > 0 ? 0.5 + 0.5 * Math.sin(uTime.value * 10) : 0;
+        c.glow.color.setRGB(1, 0.6 + 0.3 * g, 0.18 + 0.4 * g);
+        if (g) { c.mat.emissive.r = Math.min(1, c.mat.emissive.r + 0.35 * g); c.mat.emissive.g = Math.min(1, c.mat.emissive.g + 0.15 * g); }
       },
-      rage(c) {
-        c.necks[5].visible = c.necks[6].visible = true; mkWord(c, 'Two more heads!', '#9aff4a');
-        [5, 6].forEach(i => { c.heads[i].getWorldPosition(mkV); burst(mkV.x, mkV.y, mkV.z, 20, 5); });
-      },
+      rage(c) { hydHeads(c, hydCrown); },
+      rageAbil: hydCrown,
       abil: [
         c => {
-          mkWord(c, 'Head barrage', '#9aff4a'); sfx('cast');
-          c.heads.forEach((h, i) => { if (c.necks[i].visible) after(i * 0.12, () => { if (c.alive && c.realm === realmKey()) { h.getWorldPosition(mkV); mkShot(c, mkV, 12, mkGlob); } }); });
+          const dur = hydVolley(c, "Crown's Command", '#ff9a2e', (p) => mkShot(c, p, 12, hydEmber, 9), true);
+          after(dur + 0.4, () => { if (!hydLive(c)) return; const at = player.position.clone(); groundStrike({ at, r: 2.6, wind: 1.1, dmg: 26, kb: 8, src: c, fire: true, fireLife: 4, burn: 3, burnDps: 5 }); after(0.8, () => mkFall(at, 0.08, 1, 0.6)); });
         },
+        c => { mkWord(c, 'Rearing Crash', '#ff9a2e'); sfx('boss', c.type); hydSprint(c, { wind: 1.0, len: 8, w: 3, sp: 20, dmg: 22, kb: 12, lean: -0.35,
+          mark: (c, f, end) => {
+            const side = mkV2.set(Math.cos(f), 0, -Math.sin(f)), y = c.pos.y;
+            [-1, 1].forEach(s => groundStrike({ at: end.clone().addScaledVector(side, s * 2.2), r: 1.8, wind: 0.9, dmg: 14, kb: 6, src: c, y, burn: 2, burnDps: 4, sound: 'hit' }));
+            groundStrike({ at: end.clone().addScaledVector(fwdOf(f), 1.2), r: 2.2, wind: 1.25, dmg: 22, kb: 10, src: c, y, burn: 3, burnDps: 6 });
+          } }); },
+        c => { c.seamT = 5; mkWord(c, 'The seams glow: strike hard!', '#ffb43a'); sfx('cast'); }
+      ]
+    },
+    'hydra-frost': {
+      cd: 5,
+      tick(c, dt, d) { hydTick(c, dt, d, 'cuts frosting over', '#8fe6ff'); },
+      rage(c) { hydHeads(c, hydWhiteout); },
+      rageAbil: hydWhiteout,
+      abil: [
+        hydBloom,
+        hydComet,
         c => {
-          mkWord(c, 'Multi-bite', '#9aff4a');
-          for (let i = 0; i < 3; i++) after(i * 0.35, () => { if (c.alive && c.realm === realmKey()) groundStrike({ at: player.position.clone(), r: 2, wind: 0.75, dmg: 16, kb: 5, src: c, poison: 1.5 * c.mult, poisonT: 5, sound: 'hit' }); });
+          mkWord(c, 'Frozen Garden', '#8fe6ff'); sfx('cast');
+          const pp = player.position.clone().setY(Math.max(0, P.y)), a0 = Math.random() * TAU, o = { wind: 2, dmg: 18, kb: 2, src: c, chill: 0.55, chillT: 4, chillWord: 'FROSTBOUND', sound: 'pop' };
+          for (let i = 0; i < 5; i++) { const a = a0 + i / 5 * TAU; groundStrike(Object.assign({ at: pp.clone().add(mkV.set(Math.sin(a) * 3.6, 0, Math.cos(a) * 3.6)), r: 1.2 }, o)); }
+          groundStrike(Object.assign({ at: pp, r: 1.6 }, o));
         }
       ]
     },
@@ -433,6 +612,7 @@
   function mkSpawn(c) {
     mkEndAct(c); c.kitCd = 3 + Math.random() * 2; c.cryT = 4; c.swarmT = 0.8; c.swarmed = false; c.sweepCd = 2; c.blinkCd = 2; c.regenT = 3;
     if (c.necks) c.necks.forEach((n, i) => { n.visible = i < 5; });
+    if (c.hydra) { c.coil = 0; c.seamT = c.sealT = 0; c.miasT = 0; if (c.aura) c.aura.visible = false; c.frills.forEach(f => f.scale.setScalar(1)); }
     if (c.decoys) c.decoys.forEach(D => { D.on = false; D.g.visible = false; });
   }
   mythics.forEach(c => { c.onSpawn = mkSpawn; c.onDeath = mkEndAct; });
@@ -449,7 +629,9 @@
     c.kitCd = (c.kitCd === undefined ? 3 : c.kitCd) - dt * (c.enraged ? 1.5 : 1);
     if (c.kitCd > 0) return false;
     c.kitCd = (K.cd || 6) + Math.random() * 2;
-    K.abil[Math.floor(Math.random() * K.abil.length)](c, d);
+    // A rage ability opens once on enrage and then joins the pool
+    const L = c.enraged && K.rageAbil ? K.abil.concat(K.rageAbil) : K.abil;
+    L[Math.floor(Math.random() * L.length)](c, d);
     return !!c.kact;
   }
   // Runs every unpaused frame from troubleTick
@@ -474,6 +656,14 @@
     }
     foxDecoys(fox, dt);
     mkRings.forEach(R => { if (!R.m.visible) return; R.r += dt * R.max * 1.6; R.m.scale.setScalar(R.r); R.m.material.opacity = 0.8 * (1 - R.r / R.max); if (R.r >= R.max) R.m.visible = false; });
+    // Mire pools poison while the hero stands in one; the Mire Mother's sacs and hatchlings dissolve when she dies
+    hydPools.forEach(Pl => {
+      if (!Pl.m.visible) return;
+      Pl.t -= dt; Pl.m.material.opacity = Math.min(0.5, Pl.t) * (0.8 + 0.2 * Math.sin(tt * 6));
+      if (Pl.t <= 0 || !Pl.c.alive || Pl.c.realm !== place) { Pl.m.visible = false; return; }
+      if (P.iframe <= 0 && flatDist(pp, Pl.m.position) < 1.4 && Math.abs(pp.y - Pl.m.position.y) < 1) poisonHero(0.8 * Pl.c.mult, 1);
+    });
+    hydSacs.concat(hydLings).forEach(h => { if (h.alive && !(h.mother && h.mother.alive)) { burst(h.pos.x, h.pos.y + 0.3, h.pos.z, 8, 3); dropMob(h); h.realm = 'lair'; } });
     // The brood scatters once the Basilisk is dead
     mkBrood.forEach((h, i) => {
       if (!h.alive) return;

@@ -153,7 +153,7 @@
     }
     if (d < 24 && G.state !== 'dead') {
       c.facing += clamp(angDiff(c.facing, yawTo(c.pos, player.position)), -2.5 * dt, 2.5 * dt);
-      if (d > 7) creepMove(c, fwdOf(c.facing), 2.4 * dt);
+      if (d > 7) creepMove(c, fwdOf(c.facing), 2.4 * (c.speed || 1) * dt);
       c.cool -= dt;
       if (c.cool <= 0) c.atk = { t: 0, at: player.position.clone().setY(Math.max(0, P.y)) };
     } else creepWander(c, dt, 1.0);
@@ -252,7 +252,7 @@
     // A titan shows a huge level but lasts like a strong mythic a couple of levels above the hero, and hits a third
     // softer than that so its slam lands hard without one-shotting a hero of the same level
     const titan = c.myth && c.myth.titan, L = titan ? Math.max(worldTier() + 2, PR.level + 2) + G.ascension : c.lv;
-    c.mult = (1 + 0.35 * (L - 1)) * (c.ancient ? 1.8 : 1) * (c.mythic ? 1.6 : 1) * (1 + 0.15 * G.ascension) * (titan ? 0.65 : 1);
+    c.mult = (1 + 0.35 * (L - 1)) * (c.ancient ? 1.8 : 1) * (c.mythic ? 1.6 : 1) * (1 + 0.15 * G.ascension) * (titan ? 0.65 : 1) * ((c.myth && c.myth.dmg) || 1);
     const ratio = c.max > 1 ? c.hp / c.max : 1;
     c.max = Math.round((CREEP_BASE[c.type] || 50) * (c.ancient ? 4 : 1) * (1 + 0.35 * (L - 1)));
     c.hp = Math.max(1, Math.round(c.max * ratio));
@@ -376,7 +376,7 @@
       const s = cshots[i]; s.t += dt; s.m.position.addScaledVector(s.v, dt);
       if (Math.random() < 0.3) burst(s.m.position.x, s.m.position.y, s.m.position.z, 1, 1);
       let done = s.t > 3;
-      if (!done && s.m.position.distanceTo(player.position.clone().setY(player.position.y + 1)) < 0.75) { done = true; if (hitPlayer(s.dmg || s.c.shotDmg || 8, s.m.position, 4, false, s.c) && (creepFeed(s.c), s.c.venom)) poisonHero(2 * s.c.mult, 5); }
+      if (!done && s.m.position.distanceTo(player.position.clone().setY(player.position.y + 1)) < 0.75) { done = true; if (hitPlayer(s.dmg || s.c.shotDmg || 8, s.m.position, 4, false, s.c)) { creepFeed(s.c); if (s.c.venom) poisonHero(2 * s.c.mult, 5); if (s.onHit) s.onHit(s); } }
       if (done) { scene.remove(s.m); cshots.splice(i, 1); }
     }
   }
@@ -388,6 +388,7 @@
     dmg *= growthGuard(c); // Hardened
     const out = Math.round(dmg * (0.9 + Math.random() * 0.2) * (P.buffDmg > 0 ? 1.5 : 1));
     c.hp -= out; c.flash = 1; if (heavy) c.stun = c.guard ? 1.2 : 0.5;
+    if (heavy && c.onHeavy) c.onHeavy(c);
     const at = c.pos.clone().add(new THREE.Vector3(0, 1, 0));
     burst(at.x, at.y, at.z, 8, 4); floatText(String(out), at, heavy ? 'big' : '', P.buffDmg > 0 ? '#ff3b3b' : null);
     sfx('hit'); G.hitstop = Math.max(G.hitstop, 0.03);

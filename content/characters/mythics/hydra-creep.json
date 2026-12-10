@@ -1,0 +1,17 @@
+{
+  "gameId": "hydra-creep",
+  "name": "Creep Hydra, the Mire Mother",
+  "kind": "creep",
+  "world": "moat",
+  "mythic": true,
+  "race": "ninefold",
+  "stats": {
+    "baseHealth": 2990
+  },
+  "ai": "godling",
+  "wakes": "world tier 4 or later, while Creeping Mist is the environment",
+  "look": "Tank of the Ninefold: most health, slowest. Peat-green hide, acid-green mouths. Venom Volley, Mudslide, Brood Sacs; Miasma at half health.",
+  "id": "mythic-hydra-creep",
+  "originality": "original",
+  "source": "Greek myth (public-domain myth; the Ninefold and this design are original)"
+}

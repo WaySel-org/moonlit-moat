@@ -1,0 +1,17 @@
+{
+  "gameId": "hydra-fire",
+  "name": "Fire Hydra, the Crowned Hunger",
+  "kind": "creep",
+  "world": "moat",
+  "mythic": true,
+  "race": "ninefold",
+  "stats": {
+    "baseHealth": 2600
+  },
+  "ai": "godling",
+  "wakes": "world tier 4 or later, while Ember Storm is the environment",
+  "look": "Bruiser of the Ninefold: hits 20% harder. Soot and umber scales, ember-gold eyes and seams, a bone crown on the centre head. Crown's Command, Rearing Crash, Molten Seams; Crown of Fire at half health.",
+  "id": "mythic-hydra-fire",
+  "originality": "original",
+  "source": "Greek myth (public-domain myth; the Ninefold and this design are original)"
+}

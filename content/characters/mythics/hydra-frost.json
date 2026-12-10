@@ -1,0 +1,17 @@
+{
+  "gameId": "hydra-frost",
+  "name": "Frost Hydra, the Rime Bloom",
+  "kind": "creep",
+  "world": "moat",
+  "mythic": true,
+  "race": "ninefold",
+  "stats": {
+    "baseHealth": 2340
+  },
+  "ai": "godling",
+  "wakes": "world tier 4 or later, while Aurora is the environment",
+  "look": "Skirmisher of the Ninefold: fastest, least health. Slate hide, a frill behind every head with ice-blue veins. Bloom Volley, Comet Charge, Frozen Garden; Whiteout at half health.",
+  "id": "mythic-hydra-frost",
+  "originality": "original",
+  "source": "Greek myth (public-domain myth; the Ninefold and this design are original)"
+}

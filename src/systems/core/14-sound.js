@@ -345,6 +345,8 @@
   const STING_LEN = { warden: 1.2, royals: 0.9, gorger: 1.2, wyrm: 0.8, rime: 0.7, rex: 1.0, raptors: 0.7, minotaur: 0.8, oni: 1.1, manticore: 0.8, basilisk: 1.2, kitsune: 0.9, cyclops: 0.9, hydra: 0.9, saltmarrow: 1.1, vorrask: 1.0, thurnis: 1.2, matron: 0.8, halvane: 1.0, rot: 1.4 };
   // Level trims so every boss arrives about as loud as the others
   const BOSS_GAIN = { raptors: 5, matron: 3, gorger: 2.5, kitsune: 2.2, empress: 2, rot: 1.8, manticore: 2.3, wyrm: 1.5, cinderwing: 1.4, hydra: 1.4, rime: 1.3 };
+  // The three hydra broods share the Hydra's voice and sting
+  ['hydra-creep', 'hydra-fire', 'hydra-frost'].forEach(id => { BOSS[id] = BOSS.hydra; STING[id] = STING.hydra; STING_LEN[id] = STING_LEN.hydra; BOSS_GAIN[id] = BOSS_GAIN.hydra; });
   const bossVoice = id => BOSS[id] ? (a => { sfxGain = BOSS_GAIN[id] || 1; try { BOSS[id](a); } finally { sfxGain = 1; } }) : SFX.roar;
   // Arrival or a signature roar mid-fight
   SFX.boss = (a, id) => bossVoice(id)(a);
