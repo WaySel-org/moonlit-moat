@@ -12,6 +12,7 @@ src/index.html, styles ┘   validate, assemble       ├─► container image 
 - **Content** (`content/`) has one JSON file per character and world, plus `environments.json`. The build validates each file and bundles it as `window.MM_CONTENT`. `core/48-content.js` applies mount, creep and environment data over the code defaults. Bosses and world layouts are still built in code.
 - **Rendering** draws the scene to a texture and uses a gameplay mask to keep actors bright in the glyph shader. Rigid friendly and hostile objects use layers 1 and 2. Skinned objects share layer 3 and draw in the current pose with their own friendly or hostile mask color.
 - **Render passes** share one world-matrix update of visible scene branches after simulation and camera updates. The reflection moves the sky and restores it before the next pass. The main pass updates the moon and torch transforms just before rendering shadows. Enhanced bloom runs in Raw and Split views.
+- **Automatic quality** (`render/56-graphics.js`) watches frame time and walks a ladder: scene resolution first, then shadow and reflection update rate. The glyph pass always stays at canvas size. A software renderer or an old integrated chip starts in Classic unless the player has chosen.
 
 ## Delivery (cloud native)
 - **Stateless and static.** The whole game is static files; any number of replicas can serve it. No server state, no database, no secrets.
