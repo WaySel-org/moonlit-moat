@@ -136,12 +136,18 @@
     renderer.setSize(w, h, false);
     camera.aspect = mirrorCam.aspect = w / h;
     camera.updateProjectionMatrix(); mirrorCam.updateProjectionMatrix();
-    const bw = Math.floor(w * DPR), bh = Math.floor(h * DPR);
+    sizeTargets();
+  }
+  // The glyph pass always fills the canvas. The scene, mask and reflection behind it follow the render scale RS,
+  // and every shader reads them by 0..1 position, so a smaller scene just reads softer.
+  function sizeTargets() {
+    const fw = Math.floor(window.innerWidth * DPR), fh = Math.floor(window.innerHeight * DPR);
+    const bw = Math.max(2, Math.floor(fw * RS)), bh = Math.max(2, Math.floor(fh * RS));
     sceneRT.setSize(bw, bh);
     maskRT.setSize(Math.max(2, bw >> 1), Math.max(2, bh >> 1));
     reflRT.setSize(Math.max(2, bw >> 1), Math.max(2, bh >> 1));
-    postU.uRes.value.set(bw, bh);
-    waterU.uRes.value.set(bw, bh);
+    postU.uRes.value.set(fw, fh);
+    waterU.uRes.value.set(bw, bh); // the water draws into the scene target and reads the reflection by pixel
   }
   window.addEventListener('resize', resize);
   resize();

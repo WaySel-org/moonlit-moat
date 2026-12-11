@@ -12,7 +12,7 @@
   $('#cell').addEventListener('input', ev => { S.cell = Number(ev.target.value); $('#cellOut').textContent = S.cell + ' px'; buildAtlas(); });
   $('#gain').addEventListener('input', ev => { S.gain = Number(ev.target.value); $('#gainOut').textContent = S.gain.toFixed(1); postU.uGain.value = S.gain; });
   $('#edges').addEventListener('change', ev => { S.edges = ev.target.checked; postU.uEdges.value = S.edges ? 1 : 0; });
-  $('#reflect').addEventListener('change', ev => { S.reflect = ev.target.checked; waterU.uOn.value = S.reflect ? 1 : 0; });
+  $('#reflect').addEventListener('change', ev => { S.reflect = ev.target.checked; waterU.uOn.value = S.reflect && QUAL.refl ? 1 : 0; });
   $('#sound').addEventListener('change', ev => { S.sound = ev.target.checked; });
   // Closed on first load at every width; after that it remembers the player's choice
   try { if (localStorage.getItem('mm-panel') === '1') $('#panel').open = true; } catch (e) { /* storage blocked */ }
