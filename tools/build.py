@@ -10,6 +10,7 @@ Steps
 3. Copy three.js and the self-hosted fonts, and write styles -> dist/a/*.<hash>.*. The hero model and its
    loader (assets/hero/, vendor/three-r128-GLTFLoader.js) are emitted the same way but fetched after start,
    so they sit outside the first-load budget; game.js finds them in window.MM_ASSETS.
+   The recorded narration clips in assets/voice/ are lazy too (MM_ASSETS.voice, keyed by file name).
 4. Write dist/index.html (it is the only file that names the hashed ones) and dist/healthz.
 5. Write dist/vercel.json: security headers for every path (deploy/headers.json) and cache rules
    (deploy/cache.json): everything under /a/ is immutable, everything else revalidates.
@@ -30,7 +31,7 @@ ASSETS = DIST / 'a'
 FONTS = ROOT / 'vendor' / 'fonts'
 # Gzip bytes a phone fetches before the first frame (HTML, CSS, scripts, preloaded font).
 # Raised for the QOL batch; real art assets are coming, so this is a sanity ceiling, not a design limit
-BUDGET_KB = 420
+BUDGET_KB = 422
 
 REQUIRED = {
     'character': ['id', 'name', 'kind', 'world', 'originality'],
@@ -137,6 +138,10 @@ def build():
             'gravebelly': emit('gravebelly.glb', (ROOT / 'assets' / 'creeps' / 'gravebelly.glb').read_bytes()),
             'shambler': emit('shambler.glb', (ROOT / 'assets' / 'creeps' / 'shambler.glb').read_bytes()),
             'rotSovereign': emit('rot-sovereign.glb', (ROOT / 'assets' / 'bosses' / 'rot-sovereign.glb').read_bytes())}
+    # Recorded narration, one clip per script line id (docs/narration-script.md); lines with no clip stay silent
+    voice = ROOT / 'assets' / 'voice'
+    lazy['voice'] = {f.stem: emit(f.name, f.read_bytes()) for f in sorted(voice.glob('*'))
+                     if f.suffix.lower() in ('.mp3', '.m4a', '.ogg', '.wav')} if voice.is_dir() else {}
     game_js = ('window.MM_CONTENT = ' + json.dumps(content, separators=(',', ':')) + ';\n'
                'window.MM_ASSETS = ' + json.dumps(lazy) + ';\n'
                '(function () {\n' + '\n'.join(parts) + '})();\n')

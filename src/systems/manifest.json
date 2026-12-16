@@ -18,7 +18,9 @@
   "world/moat/12-water.js",
   "render/13-ascii-pass.js",
   "core/14-sound.js",
+  "core/14b-narrator.js",
   "core/15-game-state.js",
+  "core/15b-difficulty.js",
   "actors/player/16-player-actions.js",
   "actors/player/17-boosts-and-bolts.js",
   "actors/player/18-targeting-and-combat.js",
@@ -109,6 +111,7 @@
   "actors/player/52-player-update.js",
   "core/53-loop.js",
   "core/54-debug.js",
+  "core/54b-guide.js",
   "core/55-save.js",
   "render/56-graphics.js"
 ]

@@ -95,7 +95,7 @@
     if (G.story.pending || !ui.banner.hidden || G.world !== 'moat' || (G.state !== 'explore' && G.state !== 'interlude')) return;
     pr.bindOn = 1; saveGame();
     moonEyeOpen(10); moonGlance(4);
-    showBanner('The Binding', 'The Eye will not come down on its own. Raise the moon banner at all five landmarks in the wildlands. Beside each one a rift to Ashfall hangs open, and the dead pour out of it to guard the banner. Solve the landmark\'s puzzle, hold its ring while the dead come for you, and the raised banner seals the rift.', 'title');
+    showBanner('The Binding', 'The Eye will not come down on its own. Raise the moon banner at all five landmarks in the wildlands. Beside each one a rift to Ashfall hangs open, and the dead pour out of it to guard the banner. Solve the landmark\'s puzzle, hold its ring while the dead come for you, and the raised banner seals the rift.', 'title'); narrate('binding-start');
     bannerTimer = 11; sfx('horn');
   }
   function lmRaise(L) {
@@ -114,7 +114,7 @@
     const pr = lmProg(); pr.eyeBound = 1; saveGame();
     lmDead.forEach(c => { c.goal = null; });
     moonEyeOpen(16); moonGlance(6); sfx('portal'); sfx('roar'); G.shake = 0.7;
-    showBanner('The Eye is bound', 'Five threads of moonlight pull the Eye out of the dark half and down into a body of bone and chain, over the meadow south of the lake. At the shore the Warden plants his sword and takes hold of the threads: “She told me she would come home. Go. I will hold it.”', 'title');
+    showBanner('The Eye is bound', 'Five threads of moonlight pull the Eye out of the dark half and down into a body of bone and chain, over the meadow south of the lake. At the shore the Warden plants his sword and takes hold of the threads: “She told me she would come home. Go. I will hold it.”', 'title'); narrate('binding-done');
     bannerTimer = 10;
   }
 

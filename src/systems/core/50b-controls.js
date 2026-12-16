@@ -69,7 +69,7 @@
     const live = liveTargets().length;
     if (live) seen.foe = 1;
     if (live > 1) seen.foes = 1;
-    const out = [moveKeys() + ' move', kbd('KeyJ') + '/click attack', kbd('KeyK') + ' heavy'];
+    const out = [moveKeys() + ' move', kbd('KeyJ') + '/click attack', kbd('KeyK') + ' heavy attack'];
     if (P.mount) out.push(['KeyY', 'KeyU', 'KeyI', 'KeyO'].map(kbd).join('') + ' beast skills');
     else {
       out.push(kbd('KeyY') + ' dagger', kbd('KeyU') + ' bolt'); // the skill bar never locks these two
