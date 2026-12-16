@@ -130,7 +130,7 @@
     bolts.forEach(b => { scene.remove(b.m); b.m.material.dispose(); }); bolts.length = 0;
     cshots.forEach(s => scene.remove(s.m)); cshots.length = 0;
     shots.forEach(s => scene.remove(s.m)); shots.length = 0;
-    patches.forEach(p => { scene.remove(p.m); p.m.material.dispose(); }); patches.length = 0;
+    clearPatches();
     loot.forEach(l => { scene.remove(l.m); l.m.material.dispose(); }); loot.length = 0;
     souls.forEach(s => scene.remove(s.m)); souls.length = 0;
     waves.forEach(w => { scene.remove(w.m); w.m.material.dispose(); }); waves.length = 0;
