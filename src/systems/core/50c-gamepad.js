@@ -36,7 +36,7 @@
   }
   const pk = code => `<kbd>${esc(padName(code))}</kbd>`;
   function padHelpHtml() {
-    const out = ['<kbd>L-stick</kbd> move', '<kbd>R-stick</kbd> camera', pk('KeyJ') + ' attack', pk('KeyK') + ' heavy',
+    const out = ['<kbd>L-stick</kbd> move', '<kbd>R-stick</kbd> camera', pk('KeyJ') + ' attack', pk('KeyK') + ' heavy attack',
       pk('Space') + ' jump', pk('KeyL') + ' roll', pk('ShiftLeft') + ' block', pk('KeyY') + ' dagger', pk('KeyU') + ' bolt',
       `<kbd>${esc(padBtn(6))}</kbd>+${['KeyH', 'KeyI', 'KeyO', 'KeyG'].map(c => `<kbd>${esc(padBtn(+Object.keys(PAD_LAYER).find(i => PAD_LAYER[i] === c)))}</kbd>`).join('')} skills`,
       pk('KeyE') + ' use', pk('KeyF') + ' flask', pk('KeyQ') + ' veil', pk('KeyR') + ' lock', pk('KeyT') + ' target', pk('KeyM') + ' map',

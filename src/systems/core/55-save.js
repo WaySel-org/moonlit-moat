@@ -128,17 +128,24 @@
     if (modeEl.hidden) return;
     modeEl.hidden = true; G.menu = false; G.mode = mode;
     try { localStorage.setItem('moonlit-moat.mode', mode); } catch (e) { /* fine */ }
-    if (!loadGame()) {
-      saveGame();
-      if (mode === 'free') { showBanner('Free play', 'The open moat, no story. Your progress saves automatically in this browser.', 'title'); bannerTimer = 4; }
-    }
+    const start = () => {
+      if (!loadGame()) {
+        saveGame();
+        if (mode === 'free') { showBanner('Free play', 'The open moat, no story. Your progress saves automatically in this browser.', 'title'); bannerTimer = 4; }
+      }
+    };
+    // The first game in this browser opens with the guide: the screen and the controls, before anything can hit you
+    if (guideSeen()) start(); else openGuide(start);
   }
+  $('#modeguide').addEventListener('click', () => openGuide(() => { G.menu = true; $('#modestory').focus(); }));
   $('#modestory').addEventListener('click', () => chooseMode('story'));
   $('#modefree').addEventListener('click', () => chooseMode('free'));
   window.addEventListener('keydown', ev => {
     if (modeEl.hidden) return;
     if (ev.code === 'Digit1' || ev.code === 'Numpad1') { ev.preventDefault(); chooseMode('story'); }
     else if (ev.code === 'Digit2' || ev.code === 'Numpad2') { ev.preventDefault(); chooseMode('free'); }
+    else if (ev.code === 'ArrowLeft' || ev.code === 'ArrowRight') { ev.preventDefault(); setDifficulty(ev.code === 'ArrowLeft' ? 'gentle' : 'normal'); }
+    else if (ev.code === 'KeyH') { ev.preventDefault(); openGuide(() => { G.menu = true; $('#modestory').focus(); }); }
     else if (ev.code === 'ArrowUp' || ev.code === 'ArrowDown') { ev.preventDefault(); (document.activeElement === $('#modestory') ? $('#modefree') : $('#modestory')).focus(); }
     else if (ev.code === 'Enter' || ev.code === 'Space') { ev.preventDefault(); chooseMode(document.activeElement === $('#modefree') ? 'free' : 'story'); }
     ev.stopImmediatePropagation();
