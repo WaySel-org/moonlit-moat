@@ -69,7 +69,7 @@
     const D = dragon; if (D.atk && D.atk.m) scene.remove(D.atk.m);
     Object.assign(D, { max: 400, hp: 400, state: 'fly', t: 0, cool: 4, atk: null, flash: 0, angry: 0, fw: 2 });
     D.g.visible = true; D.tele.hide(); D.light.intensity = 0; D.body.rotation.set(0, 0, 0);
-    patches.forEach(p => { scene.remove(p.m); p.m.material.dispose(); }); patches.length = 0;
+    clearPatches();
   }
 
   function startDragonAttack() {

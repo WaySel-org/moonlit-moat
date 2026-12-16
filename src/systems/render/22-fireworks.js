@@ -55,10 +55,39 @@
     }
   }
 
+  // Ground fire. Every patch is one instance in one of two shared meshes (the hero's fire and hostile fire, which
+  // the gameplay mask tells apart), so a whole trail costs two draw calls and no new materials. p.m keeps the patch's
+  // position for the code that asks where the fire is.
+  const PATCH_MAX = 96;
+  const patchLayers = [false, true].map(() => {
+    const geo = patchGeo.clone(); geo.setAttribute('aFade', new THREE.InstancedBufferAttribute(new Float32Array(PATCH_MAX), 1));
+    const mat = new THREE.MeshBasicMaterial({ color: 0xff6a20, transparent: true, depthWrite: false });
+    mat.onBeforeCompile = sh => {
+      sh.vertexShader = 'attribute float aFade;\nvarying float vFade;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vFade = aFade;');
+      sh.fragmentShader = 'varying float vFade;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.a *= vFade;');
+    };
+    const im = new THREE.InstancedMesh(geo, mat, PATCH_MAX);
+    im.count = 0; im.visible = false; im.frustumCulled = false; im.renderOrder = 1; scene.add(im);
+    return im;
+  });
+  const patchFoe = patchLayers[0], patchFriend = patchLayers[1];
   function addPatch(x, y, z, r, friendly, life) {
-    const m = new THREE.Mesh(patchGeo, new THREE.MeshBasicMaterial({ color: 0xff6a20, transparent: true, opacity: 0.6, depthWrite: false }));
-    m.position.set(x, y + 0.06, z); m.scale.setScalar(r); scene.add(m);
-    patches.push({ m, r, t: life || 3.5, life: life || 3.5, friendly: !!friendly, tick: 0 });
+    if (patches.length >= PATCH_MAX) patches.shift(); // the oldest fire gives way
+    patches.push({ m: { position: new THREE.Vector3(x, y + 0.06, z) }, r, t: life || 3.5, life: life || 3.5, friendly: !!friendly, tick: 0 });
+  }
+  function clearPatches() { patches.length = 0; patchLayers.forEach(im => { im.count = 0; im.visible = false; }); }
+  // Write every live patch into its layer: place, size and this frame's flicker
+  function drawPatches() {
+    let nf = 0, nh = 0;
+    for (let i = 0; i < patches.length; i++) {
+      const p = patches[i], im = p.friendly ? patchFriend : patchFoe, k = p.friendly ? nf++ : nh++;
+      const e = im.instanceMatrix.array, o = k * 16, at = p.m.position;
+      e[o] = p.r; e[o + 1] = 0; e[o + 2] = 0; e[o + 3] = 0; e[o + 4] = 0; e[o + 5] = p.r; e[o + 6] = 0; e[o + 7] = 0;
+      e[o + 8] = 0; e[o + 9] = 0; e[o + 10] = p.r; e[o + 11] = 0; e[o + 12] = at.x; e[o + 13] = at.y; e[o + 14] = at.z; e[o + 15] = 1;
+      im.geometry.attributes.aFade.array[k] = Math.max(0, Math.min(0.6, p.t / p.life * 0.8)) * (0.75 + 0.25 * Math.sin(uTime.value * 20 + i));
+    }
+    patchFriend.count = nf; patchFoe.count = nh;
+    patchLayers.forEach(im => { im.visible = im.count > 0; if (im.visible) { im.instanceMatrix.needsUpdate = true; im.geometry.attributes.aFade.needsUpdate = true; } });
   }
   function burnPlayer(d) {
     if (P.armor > 0) { const a = Math.min(P.armor, d); P.armor -= a; d -= a; }
@@ -67,16 +96,20 @@
     if (P.hp <= 0 && G.state !== 'dead') { if (G.realm === 'spirit') forceReturn(); else killPlayer(); }
   }
   function updatePatches(dt) {
+    let targets = null; // one scan of the living, shared by every patch that bites this frame
     for (let i = patches.length - 1; i >= 0; i--) {
       const p = patches[i]; p.t -= dt;
-      p.m.material.opacity = Math.max(0, Math.min(0.6, p.t / p.life * 0.8)) * (0.75 + 0.25 * Math.sin(uTime.value * 20 + i));
+      if (p.t <= 0) { patches.splice(i, 1); continue; }
       if (Math.random() < 0.3) burst(p.m.position.x + (Math.random() - 0.5) * p.r * 1.4, p.m.position.y, p.m.position.z + (Math.random() - 0.5) * p.r * 1.4, 1, 2);
       if (p.friendly) {
         p.tick -= dt;
-        if (p.tick <= 0) { p.tick = 0.5; liveTargets().forEach(t => { if (Math.abs(t.pos.y - p.m.position.y) < 2 && flatDist(t.pos, p.m.position) < p.r + t.radius) damageEnemy(t, 8 * PR.spell, 4, false); }); }
+        if (p.tick <= 0) {
+          p.tick = 0.5; if (!targets) targets = liveTargets();
+          for (const t of targets) if (Math.abs(t.pos.y - p.m.position.y) < 2 && flatDist(t.pos, p.m.position) < p.r + t.radius) damageEnemy(t, 8 * PR.spell, 4, false);
+        }
       } else if (G.state !== 'won' && !G.shop && P.act !== 'dead' && P.iframe <= 0 && flatDist(player.position, p.m.position) < p.r && Math.abs(player.position.y - p.m.position.y) < 1) burnPlayer(12 * dt);
-      if (p.t <= 0) { scene.remove(p.m); p.m.material.dispose(); patches.splice(i, 1); }
     }
+    drawPatches();
   }
 
   function resetRoyals() {
@@ -99,7 +132,7 @@
     P.kb.set(0, 0, 0);
     bolts.forEach(b => { scene.remove(b.m); b.m.material.dispose(); }); bolts.length = 0;
     cshots.forEach(s => scene.remove(s.m)); cshots.length = 0;
-    patches.forEach(p => { scene.remove(p.m); p.m.material.dispose(); }); patches.length = 0;
+    clearPatches();
     pBody.rotation.set(0, 0, 0); pBody.position.y = 0;
     keys.clear(); nums.forEach(n => n.el.remove()); nums.length = 0;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
