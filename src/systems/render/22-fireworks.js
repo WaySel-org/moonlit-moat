@@ -105,7 +105,11 @@
         p.tick -= dt;
         if (p.tick <= 0) {
           p.tick = 0.5; if (!targets) targets = liveTargets();
+          // Fire burns without the freeze-frame and shake of a landed blow. A trail bites many times a second, and
+          // each bite used to stop the clock for a moment: enough of them and the whole game stood still.
+          const stop = G.hitstop, shake = G.shake;
           for (const t of targets) if (Math.abs(t.pos.y - p.m.position.y) < 2 && flatDist(t.pos, p.m.position) < p.r + t.radius) damageEnemy(t, 8 * PR.spell, 4, false);
+          G.hitstop = stop; G.shake = shake;
         }
       } else if (G.state !== 'won' && !G.shop && P.act !== 'dead' && P.iframe <= 0 && flatDist(player.position, p.m.position) < p.r && Math.abs(player.position.y - p.m.position.y) < 1) burnPlayer(12 * dt);
     }
