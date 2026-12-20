@@ -34,7 +34,7 @@
     let mat = null;
     root.traverse(o => {
       if (o.isMesh) {
-        o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+        o.castShadow = true; o.receiveShadow = true; skinBounds(o);
         const map = o.material.map;
         if (map) { map.encoding = THREE.LinearEncoding; map.needsUpdate = true; }
         // Its own material, so the hit flash and the ancient glow (c.mat.emissive) light only this crawler

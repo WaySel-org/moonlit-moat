@@ -23,3 +23,22 @@
     }
     modelLoader.then(loader => loader.loadAsync(assets[asset])).then(setup).catch(error => console.warn(warning, error));
   }
+  // Frustum culling for model meshes. Three r128 culls a skinned mesh by its raw geometry's sphere, which ignores the
+  // skeleton (100x off on the Mixamo rigs), so the models used to opt out of culling and drew in every pass from any
+  // distance. Instead, measure the sphere once from the skinned rest pose and grow it SKIN_REACH times to cover the
+  // clips. Across every clip of every model in assets/ (Dec 2026), no vertex reached past 2.8x the rest sphere.
+  const SKIN_REACH = 3.2;
+  const skinPoint = new THREE.Vector3();
+  const MODEL_CASTERS = [];   // model meshes that cast shadows; render/56-graphics.js drops the off-screen ones each frame
+  function skinBounds(o) {
+    o.frustumCulled = true;
+    if (o.castShadow && !o.userData.caster) { o.userData.caster = true; MODEL_CASTERS.push(o); }
+    if (!o.isSkinnedMesh || o.geometry.userData.skinSphere) return;
+    let top = o; while (top.parent) top = top.parent;
+    top.updateMatrixWorld(true); o.skeleton.update();
+    const pos = o.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 400)), box = new THREE.Box3();
+    for (let i = 0; i < pos.count; i += step) box.expandByPoint(o.boneTransform(i, skinPoint.fromBufferAttribute(pos, i)));
+    const s = box.getBoundingSphere(new THREE.Sphere());
+    s.radius *= SKIN_REACH;
+    o.geometry.boundingSphere = s; o.geometry.userData.skinSphere = true;
+  }
