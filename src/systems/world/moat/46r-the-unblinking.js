@@ -197,7 +197,7 @@
     const pr = lmProg(), tt = uTime.value;
     updateBinding(real);
     // The bound Vessel waits high over the meadow until she walks out to it
-    const waiting = storyOn() && G.world === 'moat' && pr.eyeBound && !pr.eyeDone && !UB.on && !EN.on;
+    const waiting = bindOpen() && G.world === 'moat' && pr.eyeBound && !pr.eyeDone && !UB.on && !EN.on;
     if (!UB.on) {
       ubVessel.visible = waiting;
       if (waiting) {

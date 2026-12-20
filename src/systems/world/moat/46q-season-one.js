@@ -7,7 +7,8 @@
   //  - The brides' lucid lines: after each fall, the real queen breaks through for one line.
   //  - The ending beat: after the brides first fall on the throne, the eye opens and the Warden speaks.
   // Flags live in G.story.prog (s1open, s1end, lucid) so they save and a new game clears them.
-  const STORY_SEASON = 1;
+  // `let` only so the #debug tools can preview a later season (setStorySeason); the game never changes it.
+  let STORY_SEASON = 1;
   // The story plays only in Story mode (core/55-save's picker); Free play is the moat as it was before the seasons
   const storyOn = () => G.mode === 'story' && STORY_SEASON >= 1;
   const S1 = { open: 0, want: 0, wait: 0, blink: 0, glance: 0, gz: 0, mend: 0 }; // mend: the moon whole again (the ending)
