@@ -60,8 +60,9 @@
   creeps.forEach(c => tag(c.g, 2));
   traps.forEach(t => tag(t.g, 2));
   [teleCircle, fillCircle, teleLane, fillLane].forEach(m => tag(m, 2));
+  tag(patchFriend, 1); tag(patchFoe, 2);
   function markDynamic() {
     bolts.forEach(b => tag(b.m, 1)); loot.forEach(l => tag(l.m, 1)); swooshes.forEach(w => tag(w.m, 1)); fxRings.forEach(f => tag(f.m, 1));
-    shots.forEach(x => tag(x.m, 2)); cshots.forEach(x => tag(x.m, 2)); waves.forEach(w => tag(w.m, 2)); patches.forEach(p => tag(p.m, p.friendly ? 1 : 2));
+    shots.forEach(x => tag(x.m, 2)); cshots.forEach(x => tag(x.m, 2)); waves.forEach(w => tag(w.m, 2));
     if (dragon.angry > 0) tag(dragon.g, 2);
   }
