@@ -5,3 +5,4 @@ dist/
 __pycache__/
 # Unreleased story (spoilers); the repository is public
 lore/vault/
+node_modules/
