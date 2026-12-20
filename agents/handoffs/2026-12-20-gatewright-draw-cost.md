@@ -26,7 +26,7 @@ Headless Chromium (SwiftShader), 1280x720, Enhanced graphics, Raw view, seeded `
 
 During a wave (`startWave()`), the totals went from about 1,530 calls and 1.33M triangles to about 985 calls and 0.6M to 0.75M triangles (creep positions vary run to run).
 
-- Culling safety: for every model GLB, played every clip at 17 points and measured how far animated vertices reach past the rest-pose sphere. Worst was 2.8x (hydra rage heads on `lunge`), hero 2.4x on `hookthrow`; hence 3.2. In game, walked the hero round the lake through a wave for 40 s and checked every visible skinned mesh every frame: 2,077 checks, 1,279 culled, 0 culled while any of its vertices was on screen, 0 shadows dropped while the shadow could reach the screen.
+- Culling safety: for every model GLB, played every clip at 17 points and measured how far animated vertices reach past the rest-pose sphere. Worst was 2.8x (hydra rage heads on `lunge`), hero 2.4x on `hookthrow`; hence 3.2. In game, walked the hero round the lake through a wave for 40 s and checked every visible skinned mesh every frame: 2,664 checks, 1,956 culled, 0 culled while any of its vertices was on screen, 0 shadows dropped while the shadow could reach the screen.
 - Screenshot diff, before and after, same spot: the reflection, shadows and models match; the only differences are grass sway and ripple timing.
 - Cost of the caster check: about 0.13 ms a frame on the slow test CPU (4,700 tagged casters, most of them in hidden worlds and skipped).
 - `python3 tools/build.py` passes at 419.5 KB gzip of the 420 KB budget (+1.1 KB).
