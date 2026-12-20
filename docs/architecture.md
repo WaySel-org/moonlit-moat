@@ -31,4 +31,4 @@ The game is single-player and offline-capable today. If it grows saves, leaderbo
 1. Land the multi-world system (worlds as groups, travel, story switches, rift storms).
 2. Move world layouts and bosses into `content/` so map changes need no code.
 3. Convert systems to ES modules with explicit imports, then bundle with esbuild.
-4. Add automated smoke tests (headless load, no console errors) to CI.
+4. Add automated smoke tests (headless load, no console errors) to CI. First version: `tests/smoke/`.

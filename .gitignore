@@ -5,3 +5,6 @@ dist/
 __pycache__/
 # Unreleased story (spoilers); the repository is public
 lore/vault/
+# Smoke test install and output
+tests/smoke/node_modules/
+tests/smoke/out/
