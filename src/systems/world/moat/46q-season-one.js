@@ -187,7 +187,7 @@
     once: 's1warden', len: 7.5,
     shots: [
       [0, 3.5, pv(-4, 3, -8), pv(-2, 4, -11), gateLook(), gateLook()],
-      [3.5, 7.5, pv(2.5, 7.6, -14), pv(1.6, 8.3, -15.6), pv(0, 9.6, -21), pv(0, 9.7, -21)]
+      [3.5, 7.5, pv(4, 9.4, -11.5), pv(3, 9.8, -13), pv(0, 10.8, -21), pv(0, 11, -21)]
     ],
     lines: [
       [0.4, 3.6, 'The Gate Warden', 'No one passes this gate. Not tonight.'],
@@ -231,7 +231,11 @@
       [15.6, 21.6, 'The Gate Warden', 'You should not have come back.']
     ],
     cues: [[10, () => { moonEyeOpen(14); sfx('roar'); G.shake = 0.5; }], [15.2, () => sfx('horn')]],
+    // The altar stands empty, and the Warden is back on his perch above the gate, wherever he fell
+    start() { S1_END.keep = { at: boss.position.clone(), vis: boss.visible, brides: royals.map(r => r.g.visible) }; },
+    tick() { royals.forEach(r => { r.g.visible = false; }); boss.position.copy(PERCH); boss.visible = true; },
     end() {
+      const k = S1_END.keep; boss.position.copy(k.at); boss.visible = k.vis; royals.forEach((r, i) => { r.g.visible = k.brides[i]; });
       moonEyeOpen(6);
       showBanner('Season 1 \u00b7 The Broken Wedding', 'The season ends here. Season 2, The Lantern God, opens beneath the moat in the Veil. Until then the moat goes on: the queens rise again, the Warden hunts, and the wildlands keep their puzzles.', 'title');
       bannerTimer = 10;
