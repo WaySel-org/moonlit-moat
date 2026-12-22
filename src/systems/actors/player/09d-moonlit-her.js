@@ -25,7 +25,7 @@
     root.scale.setScalar(HER_SCALE);
     root.traverse(o => {
       if (o.isMesh) {
-        o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; // skinned bounds don't follow the pose
+        o.castShadow = true; o.receiveShadow = true; skinBounds(o);
         // Match the game's own surfaces: Lambert with linear colours. The loader's PBR material and sRGB-tagged
         // texture render her near-black under the moat's lighting and in the ASCII pass.
         const map = o.material.map;

@@ -4,6 +4,7 @@
   // Classic keeps the original flat look for slower tablets. The choice is per browser and reloads the page.
   const GFX_HIGH = GFX === 'high';
   let TORCHES = [];
+  const CASTERS = [];
   // Light from the moon you can see, low behind the castle, so shadows stretch toward the camera
   const MOON_DIR = new THREE.Vector3(moon.position.x * 0.004, 0.62, -1).normalize();
   if (GFX_HIGH) {
@@ -24,6 +25,7 @@
       const flat = size && Math.min(size.x, size.y, size.z) < 0.05, huge = size && Math.max(size.x, size.z) > 60;
       o.castShadow = !!solid && !flat && !huge;
       o.receiveShadow = !!(m && m.isMeshStandardMaterial);
+      if (o.castShadow) CASTERS.push(o);
     });
     // The castle stone picks up relief from its own brick texture
     // Two flickering torches at the castle gate: warm light against the cold moon
@@ -56,6 +58,22 @@
     blurU.tSrc.value = src.texture; blurU.uDir.value.set(dx, dy); blurU.uBright.value = bright;
     renderer.setRenderTarget(dst); renderer.render(blurScene, postCam);
   }
+  // A caster whose shadow cannot reach the screen skips the shadow pass. The low moon throws a shadow up to
+  // (top height / MOON_DIR.y) from its caster, away from the moon, so test the caster's sphere, that sphere moved to
+  // the shadow's tip, and the point halfway. The pass culls only by the light's 76 m box, which the view covers in part.
+  const viewFr = new THREE.Frustum(), viewPM = new THREE.Matrix4(), castS = new THREE.Sphere();
+  function cullCasters(list) {
+    next: for (const o of list) {
+      for (let q = o; q; q = q.parent) if (!q.visible) continue next;   // hidden worlds, pooled models
+      const g = o.geometry;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      castS.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+      const reach = Math.max(0, castS.center.y + castS.radius) / MOON_DIR.y * 0.5;
+      let on = viewFr.intersectsSphere(castS);
+      for (let k = 0; k < 2 && !on; k++) { castS.center.addScaledVector(MOON_DIR, -reach); on = viewFr.intersectsSphere(castS); }
+      o.castShadow = on;
+    }
+  }
   // Called from the loop around the main scene render
   function gfxBeforeScene() {
     if (!GFX_HIGH) return;
@@ -65,6 +83,9 @@
     moonLight.updateMatrixWorld();
     moonLight.target.updateMatrixWorld();
     renderer.shadowMap.needsUpdate = true;
+    camera.updateMatrixWorld();
+    viewFr.setFromProjectionMatrix(viewPM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    cullCasters(CASTERS); cullCasters(MODEL_CASTERS);
     const t = uTime.value;
     TORCHES.forEach(o => {
       const k = 0.85 + Math.sin(t * 13 + o.ph) * 0.08 + Math.sin(t * 7.3 + o.ph) * 0.07;
