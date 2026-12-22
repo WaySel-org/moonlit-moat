@@ -30,9 +30,9 @@
 - Not tested: real phones, Safari, and the Vercel response headers for `.glb` (the session could not reach the site).
 
 ## What is left
-- CI now runs `npm ci --ignore-scripts` before the build, so it minifies. The Docker build stage (python:alpine, no
-  network) still builds unminified, which is 420.0 KB, right at the budget: the next feature will fail the container
-  job until the Veilwarden gives that stage node and `npm ci` (plan in `docs/instant-delivery.md` section 1).
+- CI runs `npm ci --ignore-scripts` before the build, and the Dockerfile has a `tools` stage that does the same and
+  hands the statically linked esbuild binary to the Python build stage. Both builds minify. Unminified, the first
+  load is right at the budget, so keep it that way.
 - `EXT_meshopt_compression` would save about 12% more over the wire but needs `'wasm-unsafe-eval'` in the CSP.
 - Bigger first-load wins: lazy world construction and slim three.js (`docs/instant-delivery.md` sections 2 and 5).
 
