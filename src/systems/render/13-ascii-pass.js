@@ -145,3 +145,4 @@
   }
   window.addEventListener('resize', resize);
   resize();
+  function setDpr(v) { DPR = v; renderer.setPixelRatio(v); postU.uLine.value = v; resize(); buildAtlas(); }

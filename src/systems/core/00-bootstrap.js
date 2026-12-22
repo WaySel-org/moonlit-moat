@@ -12,7 +12,8 @@
   }
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const S = { mode: 2, pal: 0, cell: 4, gain: 2.6, edges: true, reflect: true, sound: true };
-  const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+  let DPR = Math.min(window.devicePixelRatio || 1, 1.5);   // drawing resolution; the loop lowers it when frames run slow
+  const DPR_MAX = DPR;
   const TAU = Math.PI * 2;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const ease = x => 1 - Math.pow(1 - clamp(x, 0, 1), 3);
