@@ -75,7 +75,7 @@
       else { c.beginPath(); c.arc(X(m.x), Z(m.z), Math.max(1, m.r * sc), 0, TAU); if (m.ring) c.stroke(); else c.fill(); }
     });
     PUZZLE_SITES.forEach(s => {
-      const x = X(s.x), z = Z(s.z), k = big ? 6 : 3.6, col = s.solved ? 'rgba(255,217,138,0.3)' : '#ffd98a';
+      const x = X(s.x), z = Z(s.z), k = big ? 6 : 3.6, col = s.solved ? 'rgba(255,217,138,0.3)' : pzAsleep(s) ? 'rgba(150,150,165,0.45)' : '#ffd98a';
       c.strokeStyle = s.solved ? 'rgba(255,217,138,0.18)' : 'rgba(255,217,138,0.4)'; c.lineWidth = 1;
       c.beginPath(); c.arc(x, z, Math.max(k + 1, s.r * sc), 0, TAU); c.stroke();
       // a jigsaw piece: a square with a knob on top and on the right
@@ -83,5 +83,5 @@
       c.fillRect(x - k * 0.7, z - k * 0.5, k * 1.2, k * 1.2);
       c.beginPath(); c.arc(x - k * 0.1, z - k * 0.62, k * 0.32, 0, TAU); c.fill(); c.beginPath(); c.arc(x + k * 0.62, z + k * 0.1, k * 0.32, 0, TAU); c.fill();
     });
-    drawLandmarks(c, X, Z, big);
+    drawLandmarks(c, X, Z, big); drawGuide(c, X, Z, big);
   }
