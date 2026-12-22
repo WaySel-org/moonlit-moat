@@ -89,7 +89,7 @@
 
   // ----- The fight -----
   function startUnblinking() {
-    if (UB.on || EN.on) return;
+    if (UB.on || SC.on) return;
     const tier = worldTier(), asc = G.ascension || 0;
     G.dmgMult = (1 + 0.2 * (tier - 1)) * (1 + 0.25 * asc); G.bossTier = tier;
     UB_ATK.pow = 1.9 + 0.2 * (tier + 2 + 2 * asc - 1);
@@ -197,7 +197,7 @@
     const pr = lmProg(), tt = uTime.value;
     updateBinding(real);
     // The bound Vessel waits high over the meadow until she walks out to it
-    const waiting = bindOpen() && G.world === 'moat' && pr.eyeBound && !pr.eyeDone && !UB.on && !EN.on;
+    const waiting = bindOpen() && G.world === 'moat' && pr.eyeBound && !pr.eyeDone && !UB.on && !SC.on;
     if (!UB.on) {
       ubVessel.visible = waiting;
       if (waiting) {
@@ -207,7 +207,6 @@
         if ((G.state === 'explore' || G.state === 'interlude') && G.realm === 'material' && !G.storm && player.position.y < 1.6 && flatDist(player.position, UB_ARENA) < 15) startUnblinking();
       }
     }
-    updateEnding(real);
     if (!UB.on) return;
     if (G.state === 'dead') { ubAbort(); return; }
     // Nothing else may take the field while the Eye is fought (a respawn, a reset from the pause screen)
@@ -353,44 +352,48 @@
   }
 
   // ---------- The ending: played in the game's own world (about 40 s, skippable) ----------
-  const EN = { on: false, t: 0, fired: 0, cp: new THREE.Vector3(), cl: new THREE.Vector3(), boom: 0 };
-  pfEl.addEventListener('pointerdown', ev => { ev.preventDefault(); skipEnding(); });
-  const EN_SHOTS = [
-    { t0: 0, t1: 6, p0: pv(7, 10.3, -15), p1: pv(8, 9.8, -11), l0: null, l1: null },
-    { t0: 6, t1: 12, p0: pv(3, 10.6, -21), p1: pv(1.5, 10.2, -23.5), l0: pv(0, 9.6, -28.6), l1: pv(0, 9.8, -28.6) },
-    { t0: 12, t1: 20, p0: pv(6.5, 11.2, -19.5), p1: pv(4.2, 10.4, -22), l0: pv(0, 9.8, -27.5), l1: pv(0, 9.6, -27.5) },
-    { t0: 20, t1: 25, p0: pv(0, 10.6, -19.5), p1: pv(0, 10.2, -21.5), l0: pv(0, 9.6, -27.5), l1: pv(0, 9.4, -27.5) },
-    { t0: 25, t1: 32, p0: pv(4, 10.5, -17), p1: pv(7, 10.3, -15), l0: pv(0, 9.8, -27.5), l1: null },
-    { t0: 32, t1: 41, p0: pv(7, 10.3, -15), p1: pv(9, 9.6, -10), l0: null, l1: null }
-  ];
-  const EN_END = 41, EN_FIREWORKS = [13, 15, 17, 26, 27.5, 29, 30.5];
-  const EN_LINES = [
-    [0.8, 5.8, '', 'The Eye closed, and did not open again.'],
-    [6.5, 9.2, '', 'The threads of moonlight went slack. The Warden had held them to the last, and he did not let go.'],
-    [9.2, 12, 'A voice in the lantern', 'He kept the gate this time. Let him rest.'],
-    [13, 16, 'Nyxara', 'Under this moon, I keep you.'],
-    [16.2, 19.5, 'Vesthra', 'Under this moon, I keep you.'],
-    [20.5, 24.5, 'Nyxara', 'Sister. You came home.'],
-    [26, 31.5, '', 'For one night, the moon was whole.'],
-    [32.5, 36, 'The Wickfather', 'Thank you, little light. I will take it from here.'],
-    [36.5, 40.8, '', 'Someone had been waiting for every chain to fall. The moon broke again, and the night went on.']
-  ];
   const EN_MEND = 2.5, EN_RECRACK = 36;
-
-  function playEnding() {
-    EN.on = true; EN.t = 0; EN.fired = 0; EN.boom = 0; G.cutscene = true; G.state = 'eye'; // no hunts, events or storms mid-ending
-    endEvent(true);
-    pfEl.hidden = false; document.body.classList.add('cutscene'); ui.banner.hidden = true;
-    pfFlash.style.opacity = '1';
-    royals.forEach((r, i) => {
-      r.field = false; r.active = false; r.state = 'idle'; r.g.visible = true; r.body.rotation.x = 0; r.body.position.y = r.hover;
-      r.pos.set(i === 0 ? -1.3 : 1.3, ROOF.y, -27.5); r.facing = i === 0 ? Math.PI / 2 : -Math.PI / 2;
-    });
-  }
+  const ENDING = {
+    len: 41,
+    shots: [
+      [0, 6, pv(7, 10.3, -15), pv(8, 9.8, -11), null, null],
+      [6, 12, pv(3, 10.6, -21), pv(1.5, 10.2, -23.5), pv(0, 9.6, -28.6), pv(0, 9.8, -28.6)],
+      [12, 20, pv(6.5, 11.2, -19.5), pv(4.2, 10.4, -22), pv(0, 9.8, -27.5), pv(0, 9.6, -27.5)],
+      [20, 25, pv(0, 10.6, -19.5), pv(0, 10.2, -21.5), pv(0, 9.6, -27.5), pv(0, 9.4, -27.5)],
+      [25, 32, pv(4, 10.5, -17), pv(7, 10.3, -15), pv(0, 9.8, -27.5), null],
+      [32, 41, pv(7, 10.3, -15), pv(9, 9.6, -10), null, null]
+    ],
+    lines: [
+      [0.8, 5.8, '', 'The Eye closed, and did not open again.'],
+      [6.5, 9.2, '', 'The threads of moonlight went slack. The Warden had held them to the last, and he did not let go.'],
+      [9.2, 12, 'A voice in the lantern', 'He kept the gate this time. Let him rest.'],
+      [13, 16, 'Nyxara', 'Under this moon, I keep you.'],
+      [16.2, 19.5, 'Vesthra', 'Under this moon, I keep you.'],
+      [20.5, 24.5, 'Nyxara', 'Sister. You came home.'],
+      [26, 31.5, '', 'For one night, the moon was whole.'],
+      [32.5, 36, 'The Wickfather', 'Thank you, little light. I will take it from here.'],
+      [36.5, 40.8, '', 'Someone had been waiting for every chain to fall. The moon broke again, and the night went on.']
+    ],
+    cues: [13, 15, 17, 26, 27.5, 29, 30.5].map((t, i) => [t, () => launchFirework(roofWork(i))]).concat([
+      [EN_RECRACK, () => { sfx('boom'); G.shake = 0.6; }]
+    ]),
+    start() {
+      G.state = 'eye'; // no hunts, events or storms mid-ending
+      endEvent(true);
+      bridesToAltar({ active: false });
+    },
+    tick(t, real) {
+      boss.visible = false;
+      // The Eye shuts and stays shut; the moon mends, then breaks again at the end
+      S1.want = 0; S1.open = Math.max(0, S1.open - real * 0.6);
+      S1.mend = t >= EN_MEND && t < EN_RECRACK ? 1 : 0;
+      sceneFlash(Math.max(0, 1 - t / 1.6) + (t >= EN_RECRACK ? Math.max(0, 0.6 - (t - EN_RECRACK) / 1.2) : 0));
+      if (t >= 20) bridesFace(SC.cp, real);
+    },
+    end() { endEnding(); }
+  };
+  const playEnding = () => playScene(ENDING);
   function endEnding() {
-    if (!EN.on) return;
-    EN.on = false; G.cutscene = false;
-    pfEl.hidden = true; document.body.classList.remove('cutscene'); pfFlash.style.opacity = '0';
     // The brides stay at the altar, at peace, through one lull; then the cycle of Ascensions takes them again
     S1.mend = 0; UB.keep = null;
     royals.forEach(r => { Object.assign(r, { field: false, active: false, alive: true, state: 'idle', atk: null }); r.pos.copy(r.home); r.body.rotation.set(0, 0, 0); r.body.position.y = r.hover; r.tele.hide(); });
@@ -406,28 +409,4 @@
     endRoyalHunt(true);
     saveGame();
   }
-  function skipEnding() { if (EN.on) endEnding(); }
-  function skipCutscene() { skipPreface(); skipEnding(); }
-
-  function updateEnding(real) {
-    if (!EN.on) return;
-    keys.clear(); P.iframe = Math.max(P.iframe, 0.5); boss.visible = false;
-    if (G.paused) return;
-    const t = EN.t += Math.max(0, real);
-    const s = EN_SHOTS.find(x => t < x.t1) || EN_SHOTS[EN_SHOTS.length - 1], k = pfEase(clamp((t - s.t0) / (s.t1 - s.t0), 0, 1));
-    EN.cp.copy(s.p0).lerp(s.p1, k);
-    EN.cl.copy(s.l0 || moonAim()).lerp(s.l1 || moonAim(), k);
-    // The Eye shuts and stays shut; the moon mends, then breaks again at the end
-    S1.want = 0; S1.open = Math.max(0, S1.open - real * 0.6);
-    S1.mend = t >= EN_MEND && t < EN_RECRACK ? 1 : 0;
-    if (t >= EN_RECRACK && EN.boom < 1) { EN.boom = 1; sfx('boom'); G.shake = 0.6; }
-    pfFlash.style.opacity = String(Math.max(0, 1 - t / 1.6) + (t >= EN_RECRACK ? Math.max(0, 0.6 - (t - EN_RECRACK) / 1.2) : 0));
-    while (EN.fired < EN_FIREWORKS.length && t >= EN_FIREWORKS[EN.fired]) {
-      launchFirework(pv((EN.fired % 2 ? 1 : -1) * (6 + Math.random() * 6), ROOF.y + 1, -24 - Math.random() * 6)); EN.fired++;
-    }
-    if (t >= 20) royals.forEach(r => { r.facing += angDiff(r.facing, yawTo(r.pos, EN.cp)) * Math.min(1, real * 3); });
-    const line = EN_LINES.find(l => t >= l[0] && t < l[1]);
-    pfWho.textContent = line ? line[2] : ''; pfLine.textContent = line ? line[3] : '';
-    if (t >= EN_END) endEnding();
-  }
-  function endingCutCam(cp, cl) { if (!EN.on) return; cp.copy(EN.cp); cl.copy(EN.cl); }
+  const skipCutscene = skipScene;
