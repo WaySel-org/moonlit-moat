@@ -27,7 +27,7 @@
     root.scale.setScalar(T.scale);
     root.traverse(o => {
       if (o.isMesh) {
-        o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+        o.castShadow = true; o.receiveShadow = true; skinBounds(o);
         // The mount GLBs carry their painted texture as the emissive map (unlit bake), not the base colour
         const map = o.material.map || o.material.emissiveMap;
         if (map) { map.encoding = THREE.LinearEncoding; map.needsUpdate = true; }
