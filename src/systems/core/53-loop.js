@@ -80,6 +80,7 @@
   function frame(now) {
     // Schedule the next frame first, so one bad frame can never stop the game
     requestAnimationFrame(frame);
+    gfxGovern(now - last);
     const real = Math.min(0.05, (now - last) / 1000); last = now;
     // A zero delta still lets contact checks resolve. Keep simulation out of paused/menu frames.
     if (!G.shop && !G.paused && !G.menu) stepGame(real);
@@ -163,7 +164,7 @@
     }
 
     // Reflect the scene only when the main camera can see the water.
-    if (S.reflect && G.world === 'moat' && water.visible && Math.hypot(player.position.x - LAKE.x, player.position.z - LAKE.z) < 45) {
+    if (S.reflect && QUAL.refl && QUAL.frame % QUAL.refl === 0 && G.world === 'moat' && water.visible && Math.hypot(player.position.x - LAKE.x, player.position.z - LAKE.z) < 45) {
       camera.updateMatrixWorld();
       reflectionFrustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       if (reflectionFrustum.intersectsObject(water)) {
