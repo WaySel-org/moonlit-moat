@@ -120,6 +120,7 @@
   const roofWork = t => pv((t % 2 ? 1 : -1) * (6 + Math.random() * 6), ROOF.y + 1, -24 - Math.random() * 6);
   // The brides stand at the altar facing each other; returns what to put back afterwards
   function bridesToAltar(r0) {
+    loadVesthraModel(); loadNyxaraModel(); // the vows are their close-up: don't show a stand-in
     const keep = royals.map(r => ({ pos: r.pos.clone(), facing: r.facing, field: r.field, state: r.state, vis: r.g.visible }));
     royals.forEach((r, i) => {
       r.field = false; r.state = 'idle'; r.g.visible = true; r.body.rotation.x = 0; r.body.position.y = r.hover;
