@@ -53,8 +53,20 @@
     if (!o.isSkinnedMesh || o.geometry.userData.skinSphere) return;
     let top = o; while (top.parent) top = top.parent;
     top.updateMatrixWorld(true); o.skeleton.update();
-    const pos = o.geometry.attributes.position, step = Math.max(1, Math.floor(pos.count / 400)), box = new THREE.Box3();
+    const geo = o.geometry, pos = geo.attributes.position, step = Math.max(1, Math.floor(pos.count / 400)), box = new THREE.Box3();
+    // The models store skin weights as normalized bytes (tools/optimize_models.mjs). The shader reads them as 0..1, but
+    // r128's boneTransform reads the raw 0..255, so measure with a float copy and put the bytes back.
+    const weights = geo.attributes.skinWeight, packed = weights && weights.normalized;
+    if (packed) {
+      const scale = 1 / ((1 << (weights.array.BYTES_PER_ELEMENT * 8)) - 1), floats = new Float32Array(weights.count * 4);
+      for (let i = 0; i < weights.count; i++) {
+        floats[i * 4] = weights.getX(i) * scale; floats[i * 4 + 1] = weights.getY(i) * scale;
+        floats[i * 4 + 2] = weights.getZ(i) * scale; floats[i * 4 + 3] = weights.getW(i) * scale;
+      }
+      geo.setAttribute('skinWeight', new THREE.BufferAttribute(floats, 4));
+    }
     for (let i = 0; i < pos.count; i += step) box.expandByPoint(o.boneTransform(i, skinPoint.fromBufferAttribute(pos, i)));
+    if (packed) geo.setAttribute('skinWeight', weights);
     const s = box.getBoundingSphere(new THREE.Sphere());
     s.radius *= SKIN_REACH;
     o.geometry.boundingSphere = s; o.geometry.userData.skinSphere = true;

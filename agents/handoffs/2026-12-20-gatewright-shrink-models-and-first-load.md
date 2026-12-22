@@ -15,19 +15,24 @@
 - `core/00-model-loader.js`: fetches `<model>.glb.gz` (the build already wrote it) and unpacks it with the browser's
   `DecompressionStream`, then `GLTFLoader.parse`. Falls back to the plain `.glb` if the API is missing, the fetch
   fails or the bytes do not parse. Reason: Vercel only compresses an allowlist of MIME types and `.glb` is not on it.
+- `core/00-model-loader.js` `skinBounds` (from PR #79): the weights are now normalized bytes, and r128's
+  `boneTransform` reads them raw (0..255), which made every culling sphere about 255x too big. It now measures with
+  a float copy. Sphere radii match the original models within 2% (SKIN_REACH 3.2 covers 2.8 measured).
 - `tools/build.py`: minifies `game.js` and the GLTFLoader with the pinned esbuild when `node_modules` has it
   (plan from `docs/instant-delivery.md` section 1). Without it the build warns and ships unminified, still under budget.
 - `package.json` + lockfile: dev-only tools (gltf-transform, meshoptimizer, sharp, esbuild). Nothing ships.
 
 ## How I tested it
-- `python3 tools/build.py`: first load 376.9 KB gzip of 420 (was 418.4). Without esbuild: 418.6 KB, still passes.
+- `python3 tools/build.py`: first load 377.8 KB gzip of 420 after merging PR #79 (main alone: 419.5). Without esbuild it stays near the budget, so keep esbuild installed.
 - Rendered all 18 models old vs new in three r128 mid-animation: same bounds, same look, clips play.
 - Played free play in headless Chromium behind the real CSP: hero and 7 other models load from `.glb.gz`, no console
   errors. Same with `DecompressionStream` removed: falls back to plain `.glb`, no errors.
 - Not tested: real phones, Safari, and the Vercel response headers for `.glb` (the session could not reach the site).
 
 ## What is left
-- Docker build stage and CI do not run `npm ci`, so they build unminified. Fine for the budget; switch when convenient.
+- CI now runs `npm ci --ignore-scripts` before the build, so it minifies. The Docker build stage (python:alpine, no
+  network) still builds unminified, which is 420.0 KB, right at the budget: the next feature will fail the container
+  job until the Veilwarden gives that stage node and `npm ci` (plan in `docs/instant-delivery.md` section 1).
 - `EXT_meshopt_compression` would save about 12% more over the wire but needs `'wasm-unsafe-eval'` in the CSP.
 - Bigger first-load wins: lazy world construction and slim three.js (`docs/instant-delivery.md` sections 2 and 5).
 
