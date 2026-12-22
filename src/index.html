@@ -2,7 +2,7 @@
 
 <div id="hud">
   <h1>Moonlit Moat</h1>
-  <p id="keyhelp"><kbd>WASD</kbd> move &nbsp; <kbd>J</kbd>/click attack &nbsp; <kbd>K</kbd> heavy &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>L</kbd> roll &nbsp; <kbd>Shift</kbd> block &nbsp; <kbd>E</kbd> use &nbsp; <kbd>Esc</kbd> pause <span class="khint">&middot; all controls</span></p>
+  <p id="keyhelp"><kbd>WASD</kbd> move &nbsp; <kbd>J</kbd>/click attack &nbsp; <kbd>K</kbd> heavy attack &nbsp; <kbd>Space</kbd> jump &nbsp; <kbd>L</kbd> roll &nbsp; <kbd>Shift</kbd> block &nbsp; <kbd>E</kbd> use &nbsp; <kbd>Esc</kbd> pause <span class="khint">&middot; all controls</span></p>
   <p id="obj">Build up on creeps, ancients, chests and the hedge maze to the south-west. When you are ready, press E at the castle gate.</p>
   <div id="statusstrip" role="status" aria-label="Active timers" hidden></div>
 </div>
@@ -96,6 +96,8 @@
     <button type="button" class="close" id="resumebtn">Resume (Esc)</button>
     <button type="button" id="newgame">New game</button>
     <button type="button" id="modebtn">Change mode</button>
+    <button type="button" id="guidebtn">How to play</button>
+    <div class="diffrow"><span>Difficulty</span><div class="seg diffseg" role="group" aria-label="Difficulty"><button type="button" data-d="gentle" aria-pressed="false">Gentle</button><button type="button" data-d="normal" aria-pressed="true">Normal</button></div></div>
     <div id="controlsbox"></div>
   </div>
 </div>
@@ -105,6 +107,61 @@
     <p>Choose how to play. Each mode keeps its own save.</p>
     <button type="button" class="mode" id="modestory"><b>Story mode <kbd>1</kbd></b><span>Season 1, The Broken Wedding. The moon cracked at the queens' wedding, and something inside it is watching you.</span><i id="modestorysave"></i></button>
     <button type="button" class="mode" id="modefree"><b>Free play <kbd>2</kbd></b><span>The open moat as it always was. No story: just the tiers, the queens, the worlds and the loot.</span><i id="modefreesave"></i></button>
+    <div class="diffrow"><span>Difficulty <kbd>&larr;</kbd><kbd>&rarr;</kbd></span><div class="seg diffseg" role="group" aria-label="Difficulty"><button type="button" data-d="gentle" aria-pressed="false">Gentle</button><button type="button" data-d="normal" aria-pressed="true">Normal</button></div></div>
+    <p class="diffnote" id="diffnote"></p>
+    <button type="button" class="linkbtn" id="modeguide">How to play <kbd>H</kbd></button>
+  </div>
+</div>
+
+<div id="guide" hidden>
+  <div class="card" role="dialog" aria-labelledby="guideh">
+    <h2 id="guideh">How to play</h2>
+    <p>Grow stronger in the meadow, then face the Gate Warden at the castle gate. Progress saves on its own.</p>
+    <div class="gcols">
+      <section>
+        <h3>Your screen</h3>
+        <ul class="kbonly">
+          <li><b>Top right</b>Health (the soul ring), mana, and stamina, which rolls, blocks and heavy attacks use.</li>
+          <li><b>Top left</b>What to do next.</li>
+          <li><b>Bottom left</b>The map. You are the arrow, red diamonds are big foes. M enlarges it.</li>
+          <li><b>Bottom middle</b>Your skills and cooldowns.</li>
+          <li><b>Bottom right</b>Pause, and Renderer: the look, sound and narration.</li>
+        </ul>
+        <ul class="touchonly">
+          <li><b>Top left</b>Health (the soul ring), mana, stamina, and what to do next.</li>
+          <li><b>Top right</b>The map, Bag, Hero and Pause.</li>
+          <li><b>Pause</b>Every control, the look, sound and narration.</li>
+        </ul>
+      </section>
+      <section class="kbonly">
+        <h3>Keys</h3>
+        <dl>
+          <dt>W A S D</dt><dd>Move</dd>
+          <dt>J or click</dt><dd>Light attack (in rhythm for a combo)</dd>
+          <dt>K</dt><dd>Heavy attack: slow, breaks guards, causes bleeding</dd>
+          <dt>Shift</dt><dd>Block. Tap just before a hit to parry</dd>
+          <dt>L</dt><dd>Roll. You can't be hurt early in a roll</dd>
+          <dt>Space</dt><dd>Jump</dd>
+          <dt>F</dt><dd>Drink a healing flask</dd>
+          <dt>Y U</dt><dd>Dagger, moon bolt</dd>
+          <dt>E</dt><dd>Use: chests, shrine, gates, beasts</dd>
+          <dt>R</dt><dd>Lock on to a foe</dd>
+          <dt>P B</dt><dd>Hero sheet, bag</dd>
+          <dt>Esc</dt><dd>Pause, with every control</dd>
+        </dl>
+      </section>
+      <section class="touchonly">
+        <h3>Touch</h3>
+        <ul>
+          <li><b>Left thumb</b>Drag on the left half to move.</li>
+          <li><b>Big button</b>Light attack. Around it: Heavy attack, Block, Jump, Roll.</li>
+          <li><b>Small round buttons</b>Skills: Dagger, Bolt and more as you level.</li>
+          <li><b>Bottom row</b>Flask (heal), Use, Target, Lock.</li>
+        </ul>
+      </section>
+    </div>
+    <p>New to it? Pick <b>Gentle</b>: foes hit softer and the Warden hunts you less. Change it any time in Pause.</p>
+    <button type="button" class="close" id="guideclose">Begin <kbd>Enter</kbd></button>
   </div>
 </div>
 
@@ -176,6 +233,7 @@
     <label class="chk" for="edges"><input type="checkbox" id="edges" checked> Outline glyphs <code>| - / \</code></label>
     <label class="chk" for="reflect"><input type="checkbox" id="reflect" checked> Water reflection</label>
     <label class="chk" for="sound"><input type="checkbox" id="sound" checked> Sound</label>
+    <label class="chk" for="narrate"><input type="checkbox" id="narrate" checked> Story narration</label>
     <details class="sub">
       <summary>How to fight</summary>
       <dl>

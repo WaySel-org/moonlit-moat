@@ -105,7 +105,7 @@
     ui.hud.hidden = true; ui.royalbars.hidden = true; ui.bossbar.hidden = false;
     ui.bname.textContent = 'The Unblinking';
     sfx('roar'); G.shake = 0.8;
-    showBanner('The Unblinking', 'The Vessel comes down out of the sky on five threads of moonlight, and the Eye inside it opens.', 'title'); bannerTimer = 4;
+    showBanner('The Unblinking', 'The Vessel comes down out of the sky on five threads of moonlight, and the Eye inside it opens.', 'title'); narrate('unblinking-start'); bannerTimer = 4;
     lmProg().eyeRuns = (lmProg().eyeRuns || 0) + 1;
   }
   function ubSetPhase(ph) {
@@ -160,7 +160,7 @@
   function ubFreeBride(i) {
     UB.freed[i] = true; const r = royals[i];
     sfx(i ? 'empress' : 'gorgon'); burst(r.pos.x, 2, r.pos.z, 40, 6); G.shake = Math.max(G.shake, 0.4);
-    showTip(UB_FREED_LINES[i][0], UB_FREED_LINES[i][1], 7);
+    showTip(UB_FREED_LINES[i][0], UB_FREED_LINES[i][1], 7); narrate(i ? 'unblinking-nyxara-free' : 'unblinking-vesthra-free');
   }
   // A parry during the Blink: the Vessel falls open for the last strike
   function eyeParried() {
@@ -401,7 +401,7 @@
     PR.points += 5; if (PR.flaskMax < 7) PR.flaskMax++; recalc(); P.hp = P.max; P.mana = P.manaMax; P.armor = P.armorMax; P.flasks = PR.flaskMax; renderHero();
     G.state = 'interlude'; ui.hud.hidden = false; ui.bossbar.hidden = true;
     endEvent(true); G.eventClock = 0; G.huntClock = 0;
-    showBanner('The Unblinking · The End', 'The Eye is closed, the Warden has kept his gate, and the brides have finished their vows. But the moon has cracked again, and someone in the Veil is holding what was left of the Eye. The worlds drift on: tiers rise, the queens return, rifts still open. Keep going.', 'title');
+    showBanner('The Unblinking · The End', 'The Eye is closed, the Warden has kept his gate, and the brides have finished their vows. But the moon has cracked again, and someone in the Veil is holding what was left of the Eye. The worlds drift on: tiers rise, the queens return, rifts still open. Keep going.', 'title'); narrate('unblinking-end');
     bannerTimer = 12; sfx('horn');
     endRoyalHunt(true);
     saveGame();

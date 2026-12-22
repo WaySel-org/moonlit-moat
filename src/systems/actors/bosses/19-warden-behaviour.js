@@ -1,7 +1,7 @@
   // ---------- Boss behaviour ----------
   function startFight() {
     const tier = worldTier(), m = tierMult(tier) * (1 + 0.35 * (G.wardenRevives || 0));
-    B.max = Math.round(1500 * m); B.hp = B.max; G.dmgMult = 1.35 + 0.2 * (tier - 1); G.bossTier = tier; WARDEN.rend = 0;
+    B.max = Math.round(1500 * m * DIFF().wardenHp); B.hp = B.max; G.dmgMult = 1.35 + 0.2 * (tier - 1); G.bossTier = tier; WARDEN.rend = 0;
     ui.bname.textContent = `The Gate Warden \u00b7 Lv ${tier + 2}`;
     G.state = 'intro'; B.state = 'leap'; B.t = 0; B.dur = 1.4;
     B.from.copy(boss.position);

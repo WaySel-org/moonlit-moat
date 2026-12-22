@@ -1,9 +1,11 @@
-  // ---------- Warden hunts: every three minutes it comes for you ----------
+  // ---------- Warden hunts: every three minutes it comes for you (six on Gentle) ----------
+  // In Story mode it waits until the opening (the wedding) has played, so the story is never cut off by a hunt.
   function startHunt(echo) {
     G.huntClock = 0;
-    G.hunt = { t: 45, echo, prev: G.state };
+    const secs = DIFF().huntSecs;
+    G.hunt = { t: secs, echo, prev: G.state };
     const tier = worldTier(), rv = G.wardenRevives || 0, m = tierMult(tier) * (1 + 0.35 * rv);
-    B.max = Math.round(1500 * m); B.hp = B.max; B.phase = 1; B.poise = 100; B.spin = 0; B.atk = null;
+    B.max = Math.round(1500 * m * DIFF().wardenHp); B.hp = B.max; B.phase = 1; B.poise = 100; B.spin = 0; B.atk = null;
     G.dmgMult = (1.35 + 0.2 * (tier - 1)) * (1 + 0.15 * rv); G.bossTier = tier + 2 * rv;
     bBody.rotation.set(0, 0, 0); bBody.position.y = 0; wPivot.rotation.set(1, 0, 0); boss.visible = true;
     ui.bname.textContent = `The Gate Warden${rv ? ', risen' : ''} \u00b7 Lv ${tier + 2 + 2 * rv}`;
@@ -11,7 +13,7 @@
     B.to.copy(player.position).addScaledVector(fwdOf(Math.random() * TAU), 6); B.to.y = 0; clampArena(B.to, -78);
     G.state = 'intro'; B.state = 'leap'; B.t = 0; B.dur = 1.6;
     sfx('bossintro', 'warden');
-    showBanner(rv ? 'The Warden rises again' : 'The Warden hunts you', rv ? `Defeated ${rv} time${rv > 1 ? 's' : ''}, it has come back stronger. Survive 45 seconds, outrun it, or bring it down.` : 'Survive 45 seconds, outrun it, or bring it down.', 'title');
+    showBanner(rv ? 'The Warden rises again' : 'The Warden hunts you', rv ? `Defeated ${rv} time${rv > 1 ? 's' : ''}, it has come back stronger. Survive ${secs} seconds, outrun it, or bring it down.` : `Survive ${secs} seconds, outrun it, or bring it down.`, 'title');
     bannerTimer = 3; ui.hud.hidden = true;
   }
   function endHunt() {
@@ -29,8 +31,9 @@
       return;
     }
     G.huntClock = (G.huntClock || 0) + dt;
-    if (G.huntClock < 180) return;
+    if (G.huntClock < DIFF().huntEvery) return;
     if (G.realm !== 'material') return;
+    if (G.mode === 'story' && !(G.story && G.story.prog && G.story.prog.s1open)) return;
     if (G.state === 'explore' && B.state === 'perch') startHunt(false);
     else if (G.state === 'interlude' && G.wardenDown && (B.state === 'dead' || B.state === 'perch')) startHunt(true);
   }

@@ -106,7 +106,7 @@
     updatePreface(real); updateUnblinking(real);
     // The wedding preface plays once per save, after any banner already up has gone
     const pr = s1Prog();
-    if (!storyOn() || pr.s1open || PF.on || G.paused || G.state !== 'explore' || G.world !== 'moat') return;
+    if (!storyOn() || pr.s1open || PF.on || G.paused || G.menu || G.state !== 'explore' || G.world !== 'moat') return;
     S1.wait += real;
     if (S1.wait < 1.5 || (!ui.banner.hidden && S1.wait < 9)) return;
     playPreface();
@@ -144,7 +144,7 @@
   const moonAim = () => moon.position.clone().setY(moon.position.y - 4);
 
   function playPreface() {
-    PF.on = true; PF.t = 0; PF.fired = 0; G.cutscene = true;
+    PF.on = true; PF.t = 0; PF.fired = 0; PF.said = -1; G.cutscene = true;
     pfEl.hidden = false; document.body.classList.add('cutscene'); ui.banner.hidden = true;
     // The brides stand at the altar facing each other, wherever they were
     PF.keep = royals.map(r => ({ pos: r.g.position.clone(), facing: r.facing, field: r.field, state: r.state, vis: r.g.visible }));
@@ -162,9 +162,11 @@
     boss.visible = PF.warden;
     s1Prog().s1open = 1;
     S1.want = Math.min(Math.max(S1.want, 4), 6);
-    showBanner('Season 1 \u00b7 The Broken Wedding', 'Something looks out of the broken moon. Find out what broke it; the brides are already hunting you.', 'title'); bannerTimer = 7;
+    const after = 'Something looks out of the broken moon. Find out what broke it; the brides are already hunting you.';
+    showBanner('Season 1 \u00b7 The Broken Wedding', after, 'title'); bannerTimer = 7;
+    narrate('wedding-after', { queue: !PF.skipped }); PF.skipped = false;
   }
-  function skipPreface() { if (PF.on) endPreface(); }
+  function skipPreface() { if (PF.on) { PF.skipped = true; stopNarration(); endPreface(); } }
   // Called by the camera in core/53-loop: during the preface the shot replaces the follow camera
   function seasonCutCam(cp, cl) { if (!PF.on) return; cp.copy(PF.cp); cl.copy(PF.cl); }
 
@@ -186,6 +188,9 @@
     // The brides turn toward the camera
     if (t >= 23) royals.forEach(r => { r.facing += angDiff(r.facing, yawTo(r.pos, PF.cp)) * Math.min(1, real * 3); });
     const line = PF_LINES.find(l => t >= l[0] && t < l[1]);
+    // Read each line aloud once as it appears (core/14b-narrator)
+    const li = line ? PF_LINES.indexOf(line) : -1;
+    if (li > PF.said) { PF.said = li; narrate(`wedding-${li + 1}`, { queue: true }); }
     pfWho.textContent = line ? line[2] : ''; pfLine.textContent = line ? line[3] : '';
     if (t >= PF_END) endPreface();
   }
@@ -200,7 +205,7 @@
     const pr = s1Prog(), k = r.kind === 'gorgon' ? 'gorgon' : 'empress';
     pr.lucid = pr.lucid || {}; const n = pr.lucid[k] || 0; pr.lucid[k] = n + 1;
     const line = LUCID[k][n % LUCID[k].length], who = k === 'gorgon' ? 'Vesthra, for a moment' : 'Nyxara, for a moment';
-    setTimeout(() => showTip(who, `“${line}”`, 6), 1800);
+    setTimeout(() => { showTip(who, `“${line}”`, 6); narrate(`lucid-${k}-${n % LUCID[k].length + 1}`); }, 1800);
   }
 
   // The season's ending: the first time the brides fall on the throne
@@ -212,5 +217,6 @@
       moonEyeOpen(12); moonGlance(5);
       showBanner('The moon looks down', 'The dark half of the moon opens, and something inside it looks at you. From the gate, the Warden calls up: “You should not have come back.”', 'title');
       bannerTimer = 8; sfx('horn');
+      narrate('s1-end-1'); narrate('s1-end-2', { queue: true });
     }, 10500);
   }
