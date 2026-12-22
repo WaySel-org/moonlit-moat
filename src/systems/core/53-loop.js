@@ -169,6 +169,15 @@
       if (reflectionFrustum.intersectsObject(water)) {
         mirrorCam.position.set(camera.position.x, -camera.position.y, camera.position.z);
         mirrorCam.lookAt(camLook.x, -camLook.y, camLook.z);
+        // Render only the lake's window. In the mirror image the window is flipped: screen rows v0..v1 from the
+        // bottom are rows v0..v1 from the top. It goes into the bottom-left corner of reflRT at the same density.
+        const win = lakeWindow(camera), ww = win.z - win.x, wh = win.w - win.y;
+        const asp = camera.aspect;   // setViewOffset() also sets the aspect to fullWidth / fullHeight
+        mirrorCam.setViewOffset(asp, 1, win.x * asp, win.y, ww * asp, wh);
+        const rw = Math.max(1, Math.ceil(reflRT.width * ww)), rh = Math.max(1, Math.ceil(reflRT.height * wh));
+        reflRT.viewport.set(0, 0, rw, rh);
+        waterU.uWin.value.set(win.x, 1 - win.w, ww, wh);
+        waterU.uFill.value.set(rw / reflRT.width, rh / reflRT.height, (rw - 0.5) / reflRT.width, (rh - 0.5) / reflRT.height);
         water.visible = false;
         try {
           sky.position.copy(mirrorCam.position);

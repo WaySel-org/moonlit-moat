@@ -40,7 +40,7 @@
     const bones = {}, rage = [];
     root.traverse(o => {
       if (o.isMesh) {
-        o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+        o.castShadow = true; o.receiveShadow = true; skinBounds(o);
         const map = o.material.map || o.material.emissiveMap;   // the projected paint ships on the emissive slot
         if (map) { map.encoding = THREE.LinearEncoding; map.needsUpdate = true; }
         // Soot and umber read as a black cut-out at night: the colour lifts the paint (emissive stays free for the hit flash)
