@@ -47,7 +47,7 @@
     root.position.y = GD_BASE;
     root.traverse(o => {
       if (o.isMesh) {
-        o.frustumCulled = false;
+        skinBounds(o);
         const src = o.material.map || o.material.emissiveMap;
         let map = src;
         try { if (storm && src && src.image) map = stormTexture(src); } catch (e) { console.warn(`${c.godName}: could not recolour the texture`, e); }

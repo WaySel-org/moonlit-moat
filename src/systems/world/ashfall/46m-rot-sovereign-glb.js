@@ -25,7 +25,7 @@
     root.position.y = ROT_BASE;
     root.traverse(o => {
       if (o.isMesh) {
-        o.frustumCulled = false;
+        skinBounds(o);
         const map = o.material.map || o.material.emissiveMap;
         if (map) { map.encoding = THREE.LinearEncoding; map.needsUpdate = true; }
         // A faint grave-light from his own colours, so the shard and the eye sockets read at night
