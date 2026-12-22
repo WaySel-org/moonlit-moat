@@ -12,10 +12,11 @@
 - `.gitignore`: ignores `tests/smoke/node_modules/` and `tests/smoke/out/`.
 
 ## How I tested it
-- Passes on `main` at b218e96 in a Linux container with SwiftShader (about 45 s).
+- Passes on `main` at 15b4e97 (after PR #79, draw cost) in a Linux container with SwiftShader (about 45 s).
 - Fails with exit 1 when a `console.error` is planted in the built game.
-- Baseline at 1280x720, Free play, opening view: about 1,400 draw calls and 1.0M triangles per frame (1.38M max),
-  14 ms script time per frame, 500 ms frame interval (CPU renderer).
+- Baseline at 1280x720, Free play, opening view, after PR #79: about 960 draw calls and 646K triangles per frame
+  (688K max), 10 ms script time per frame, 383 ms frame interval (CPU renderer).
+  Before PR #79 (b218e96): 1,402 draw calls, 1.02M triangles (1.38M max), 14 ms script time, 500 ms interval.
 - Not yet run on GitHub Actions: CI only triggers on pull requests and pushes to `main`.
 
 ## What is left
