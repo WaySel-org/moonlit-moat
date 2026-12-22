@@ -8,5 +8,7 @@
 !deploy/headers.json
 !deploy/cache.json
 !deploy/nginx.conf
+!package.json
+!package-lock.json
 **/__pycache__
 **/.DS_Store
