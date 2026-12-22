@@ -25,7 +25,7 @@
     root.scale.setScalar(WM_SCALE);
     root.traverse(o => {
       if (o.isMesh) {
-        o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+        o.castShadow = true; o.receiveShadow = true; skinBounds(o);
         const map = o.material.map;
         if (map) { map.encoding = THREE.LinearEncoding; map.needsUpdate = true; }
         o.material = new THREE.MeshLambertMaterial({ map, skinning: true, emissive: 0x000000 });

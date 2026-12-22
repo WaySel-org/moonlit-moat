@@ -50,7 +50,7 @@
     root.scale.setScalar(look.scale);
     root.traverse(o => {
       if (o.isMesh) {
-        o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false;
+        o.castShadow = true; o.receiveShadow = true; skinBounds(o);
         const src = o.material.map || o.material.emissiveMap;
         let map = src;
         try { if (src && src.image && look.ramp) map = rampTexture(src, look.ramp); } catch (e) { console.warn(`${r.name}: could not recolour the texture`, e); }
