@@ -135,10 +135,10 @@
     len: 28,
     shots: [
       [0, 7, pv(-34, 28, 72), pv(-9, 17, 20), pv(0, 14, -27), pv(0, 10.5, -27.5), { fov: [62, 50] }],
-      // The vows: the pair in profile on a long lens, then each bride over the other's shoulder as she speaks
+      // The vows: the pair in profile on a long lens, Nyxara over Vesthra's shoulder, then Vesthra in profile
       [7, 8.2, pv(-6.5, 9.6, -26.2), pv(-6, 9.6, -26.5), pv(0, 9.7, -27.5), pv(0, 9.7, -27.5), { fov: 34, ease: 'lin' }],
       [8.2, 11.1, pv(-4.6, 10.5, -25.9), pv(-4.3, 10.5, -26), pv(1.3, 10.4, -27.5), pv(1.3, 10.4, -27.5), { fov: 30, ease: 'lin' }],
-      [11.1, 14.5, pv(4.4, 10.3, -23.8), pv(4.1, 10.3, -24.1), pv(-1.3, 10.4, -27.5), pv(-1.3, 10.4, -27.5), { fov: 30, ease: 'lin' }],
+      [11.1, 14.5, pv(-1.9, 10.5, -23.4), pv(-1.7, 10.5, -23.9), pv(-1.3, 10.5, -27.5), pv(-1.3, 10.5, -27.5), { fov: 26, ease: 'lin' }],
       // From the right of the roof, so the keep does not hide the moon
       [14.5, 16, pv(4, 10.5, -17), pv(7, 10.3, -15), pv(0, 9.8, -27.5), null, { fov: [40, 50] }],
       [16, 22, pv(7, 10.3, -15), pv(8, 9.8, -11), null, null, { fov: [50, 70], sway: 0.08 }],
