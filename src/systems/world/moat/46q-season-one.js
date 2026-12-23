@@ -134,12 +134,15 @@
   const PREFACE = {
     len: 28,
     shots: [
-      [0, 7, pv(-34, 28, 72), pv(-9, 17, 20), pv(0, 14, -27), pv(0, 10.5, -27.5)],
-      [7, 14.5, pv(6.5, 11.2, -19.5), pv(4.2, 10.4, -22), pv(0, 9.8, -27.5), pv(0, 9.6, -27.5)],
+      [0, 7, pv(-34, 28, 72), pv(-9, 17, 20), pv(0, 14, -27), pv(0, 10.5, -27.5), { fov: [62, 50] }],
+      // The vows: the pair in profile on a long lens, then each bride over the other's shoulder as she speaks
+      [7, 8.2, pv(-6.5, 9.6, -26.2), pv(-6, 9.6, -26.5), pv(0, 9.7, -27.5), pv(0, 9.7, -27.5), { fov: 34, ease: 'lin' }],
+      [8.2, 11.1, pv(-4.6, 10.5, -25.9), pv(-4.3, 10.5, -26), pv(1.3, 10.4, -27.5), pv(1.3, 10.4, -27.5), { fov: 30, ease: 'lin' }],
+      [11.1, 14.5, pv(4.4, 10.3, -23.8), pv(4.1, 10.3, -24.1), pv(-1.3, 10.4, -27.5), pv(-1.3, 10.4, -27.5), { fov: 30, ease: 'lin' }],
       // From the right of the roof, so the keep does not hide the moon
-      [14.5, 16, pv(4, 10.5, -17), pv(7, 10.3, -15), pv(0, 9.8, -27.5), null],
-      [16, 22, pv(7, 10.3, -15), pv(8, 9.8, -11), null, null],
-      [22, 28, pv(0, 10.6, -19.5), pv(0, 10.2, -21.5), pv(0, 9.6, -27.5), pv(0, 9.4, -27.5)]
+      [14.5, 16, pv(4, 10.5, -17), pv(7, 10.3, -15), pv(0, 9.8, -27.5), null, { fov: [40, 50] }],
+      [16, 22, pv(7, 10.3, -15), pv(8, 9.8, -11), null, null, { fov: [50, 70], sway: 0.08 }],
+      [22, 28, pv(0, 8.9, -23.4), pv(0, 8.8, -24.4), pv(0, 9.9, -27.5), pv(0, 9.9, -27.5), { fov: [44, 32], ease: 'lin' }]
     ],
     lines: [
       [1, 6.5, '', 'Every hundred years, two queens of the moat are wed under a full moon.'],
@@ -182,33 +185,44 @@
 
   // ---------- Season 1 scenes: the Warden's and the brides' first appearances, and the season's ending ----------
   const gateLook = () => PERCH.clone().setY(PERCH.y + 1.6);
-  // The Warden, the first time she challenges him at the gate: he will not say why he stands against her
+  // Puts the Wanderer on her mark for a scene, facing a point (she is already on the right level)
+  function heroMark(x, z, look) { player.position.x = x; player.position.z = z; P.facing = yawTo(player.position, look); }
+  // The Warden, the first time she challenges him at the gate: low over her shoulder, then down at her from behind
+  // his, then his face against the broken moon. What he says now is a lie the story pays off in Season 5.
   const WARDEN_INTRO = {
-    once: 's1warden', len: 7.5,
+    once: 's1warden', len: 12,
     shots: [
-      [0, 3.5, pv(-4, 3, -8), pv(-2, 4, -11), gateLook(), gateLook()],
-      [3.5, 7.5, pv(4, 9.4, -11.5), pv(3, 9.8, -13), pv(0, 10.8, -21), pv(0, 11, -21)]
+      [0, 4, pv(0.9, 1.9, -8.6), pv(0.7, 1.8, -9.3), pv(0, 10.8, -21), pv(0, 11, -21), { fov: [42, 36], ease: 'lin' }],
+      [4, 7.8, pv(2.4, 12.8, -22.2), pv(2.1, 12.6, -21.9), pv(0, 1, -11), pv(0, 1, -11), { fov: 34, ease: 'lin', sway: 0.03 }],
+      [7.8, 12, pv(1.8, 10.6, -15.5), pv(1.4, 11, -16.3), pv(0, 12.6, -21), pv(0, 12.6, -21), { fov: [32, 28], ease: 'lin' }]
     ],
     lines: [
-      [0.4, 3.6, 'The Gate Warden', 'No one passes this gate. Not tonight.'],
-      [3.8, 7.3, 'The Gate Warden', 'Least of all you. Go home, Wanderer, and do not ask me why.']
+      [0.6, 3.8, 'The Gate Warden', 'Every hundred years, I keep this gate while the queens say their vows.'],
+      [4.2, 7.6, 'The Gate Warden', 'This time I kept it. The moon broke anyway.'],
+      [8, 11.7, 'The Gate Warden', 'Go home, Wanderer. Don\u2019t make me teach you one last lesson.']
     ],
+    start() { heroMark(0, -11, PERCH); },
     end() { fightWarden(); }
   };
-  // The brides, the first time she reaches the roof: the vows, turned
+  // The brides, the first time she reaches the roof: still saying the vows to each other, over and over, until
+  // they notice her
   const BRIDES_INTRO = {
-    once: 's1brides', len: 8,
+    once: 's1brides', len: 11.5,
     shots: [
-      [0, 4, pv(0, 11.5, -16), pv(0, 10.6, -19), pv(0, 9.6, -27.5), pv(0, 9.4, -27.5)],
-      [4, 8, pv(5, 10.4, -21), pv(3.5, 10.1, -23), pv(-1.3, 9.6, -27.5), pv(1.3, 9.6, -27.5)]
+      [0, 4, pv(2.4, 11.4, -17), pv(2, 11.1, -17.8), pv(0, 9.4, -27.5), pv(0, 9.4, -27.5), { fov: 45, ease: 'lin' }],
+      [4, 6.8, pv(-4.6, 10.5, -25.9), pv(-4.3, 10.5, -26), pv(1.3, 10.4, -27.5), pv(1.3, 10.4, -27.5), { fov: 30, ease: 'lin' }],
+      [6.8, 9, pv(0.3, 9.7, -22.2), pv(0.2, 9.6, -22.9), pv(0, 10.3, -27.5), pv(0, 10.3, -27.5), { fov: [42, 36] }],
+      [9, 11.5, pv(3, 10.5, -22.6), pv(2.7, 10.5, -23.2), pv(1.3, 10.6, -27.5), pv(1.3, 10.6, -27.5), { fov: 26, ease: 'lin' }]
     ],
     lines: [
-      [0.5, 3.8, 'Nyxara', 'Under this moon... we keep you.'],
-      [4.2, 7.6, 'Vesthra', 'Stay, little guard. Stay with us forever.']
+      [0.4, 3.4, 'Nyxara', '\u2026and under this moon, I keep you.'],
+      [3.6, 6.4, 'Vesthra', '\u2026and under this moon, I keep you.'],
+      [7, 8.8, 'Vesthra', 'Our little guard came back.'],
+      [9.1, 11.4, 'Nyxara', 'Stay. The wedding isn\u2019t over until you do.']
     ],
-    start() { bridesToAltar(); },
-    tick(t, real) { bridesFace(SC.cp, real); },
-    end() { fightBrides(); }
+    start() { bridesToAltar(); heroMark(0, -21.6, pv(0, 0, -27.5)); BRIDES_INTRO.warden = boss.visible; },
+    tick(t, real) { boss.visible = false; if (t >= 6.8) bridesFace(player.position, real); },
+    end() { boss.visible = BRIDES_INTRO.warden; fightBrides(); }
   };
   // The first meeting with each plays its scene once per Story save, then the fight starts as before
   const fightWarden = startFight, fightBrides = startRoyal;
@@ -216,26 +230,30 @@
   startRoyal = function () { if (!SC.on && !(storyOn() && s1Prog().s1open && playScene(BRIDES_INTRO))) fightBrides(); };
 
   // The season's ending, the first time the brides fall on the throne: the empty altar, the moon opening, the Warden
+  const ROOF_C = pv(0, ROOF.y, -25), EYE_VIEW = moon.position.clone().sub(ROOF_C).setLength(42).add(ROOF_C);
   const S1_END = {
-    once: 's1end', len: 22,
+    once: 's1end', len: 24,
     shots: [
-      [0, 6, pv(0, 10.6, -19.5), pv(0, 10.2, -21.5), pv(0, 9.6, -27.5), pv(0, 9.4, -27.5)],
-      [6, 10, pv(4, 10.5, -17), pv(7, 10.3, -15), pv(0, 9.8, -27.5), null],
-      [10, 15, pv(7, 10.3, -15), pv(8, 9.8, -11), null, null],
-      [15, 22, pv(3, 4, -6), pv(1.5, 5, -10), gateLook(), gateLook()]
+      [0, 5, pv(-9, 17, -14), pv(-5, 12.5, -18), pv(0, 8.6, -27), pv(0, 8.8, -27.5), { fov: 55 }],
+      [5, 9, pv(0.4, 9.6, -22.4), pv(0.2, 9.5, -23.6), pv(0, 9.4, -27.5), pv(0, 9.4, -27.5), { fov: 40, ease: 'lin', sway: 0.03 }],
+      [9, 14, pv(4, 10, -17), pv(7, 10.3, -15), pv(0, 9.6, -27.5), null, { fov: [45, 40] }],
+      // What the Eye sees: the roof, small, from the sky
+      [14, 18, EYE_VIEW, EYE_VIEW.clone().lerp(ROOF_C, 0.15), ROOF_C, ROOF_C, { fov: [40, 34], ease: 'lin' }],
+      [18, 24, pv(-2.5, 2, -9), pv(-2.2, 2.4, -10), pv(0, 11, -21), pv(0, 11, -21), { fov: [34, 30], ease: 'lin' }]
     ],
     lines: [
-      [0.8, 5.6, '', 'The brides fell. For a moment the roof was quiet, and the vows hung unfinished in the air.'],
-      [6.2, 9.8, 'Nyxara, for a moment', 'Wanderer... do not look up.'],
-      [10.5, 14.6, '', 'The dark half of the moon opened, and something inside it looked down.'],
-      [15.6, 21.6, 'The Gate Warden', 'You should not have come back.']
+      [0.8, 4.8, '', 'The brides fell, and the wedding was quiet at last.'],
+      [5.4, 8.8, 'Nyxara, for a moment', 'Little one\u2026 don\u2019t look up.'],
+      [10.4, 13.8, '', 'Above the castle, the dark half of the moon opened.'],
+      [18.6, 21, 'The Gate Warden', 'You should not have come back.'],
+      [21.3, 23.8, 'The Gate Warden', 'Now it has seen you.']
     ],
-    cues: [[10, () => { moonEyeOpen(14); sfx('roar'); G.shake = 0.5; }], [15.2, () => sfx('horn')]],
+    cues: [[10.5, () => { moonEyeOpen(16); sfx('roar'); G.shake = 0.5; }], [18.2, () => sfx('horn')]],
     // The altar stands empty, and the Warden is back on his perch above the gate, wherever he fell
-    start() { S1_END.keep = { at: boss.position.clone(), vis: boss.visible, brides: royals.map(r => r.g.visible) }; },
-    tick() { royals.forEach(r => { r.g.visible = false; }); boss.position.copy(PERCH); boss.visible = true; },
+    start() { S1_END.keep = { at: boss.position.clone(), vis: boss.visible, brides: royals.map(r => [r.g.visible, r.pos.clone()]) }; },
+    tick(t) { royals.forEach(r => { r.g.visible = false; r.pos.set(0, -60, 0); }); boss.position.copy(PERCH); boss.visible = t >= 14; },
     end() {
-      const k = S1_END.keep; boss.position.copy(k.at); boss.visible = k.vis; royals.forEach((r, i) => { r.g.visible = k.brides[i]; });
+      const k = S1_END.keep; boss.position.copy(k.at); boss.visible = k.vis; royals.forEach((r, i) => { r.g.visible = k.brides[i][0]; r.pos.copy(k.brides[i][1]); });
       moonEyeOpen(6);
       showBanner('Season 1 \u00b7 The Broken Wedding', 'The season ends here. Season 2, The Lantern God, opens beneath the moat in the Veil. Until then the moat goes on: the queens rise again, the Warden hunts, and the wildlands keep their puzzles.', 'title');
       bannerTimer = 10;
