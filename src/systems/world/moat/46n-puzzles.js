@@ -19,6 +19,12 @@
   const pzMirrorM = new THREE.MeshLambertMaterial({ color: 0xe6eef6, emissive: 0x2a3440, flatShading: true });
   const PZ_DIM = new THREE.Color(0x283038), PZ_RED = new THREE.Color(0xff3b3b), pzCol = new THREE.Color();
   const PZ = [];
+  // Story mode opens one site per season (lore/seasons.md): the Singing Stones in Season 1, once Vesthra has fallen
+  // and hummed the wedding song; Veiled Braziers in 2, Weighing Stones in 3, Moon Mirrors in 4, Ember Run in 5.
+  // A site already solved stays solved. Free play keeps all five open.
+  const PZ_SEASON = [1, 4, 3, 2, 5];
+  const stonesWoken = () => ((G.story.prog.lucid || {}).gorgon || 0) >= 1;
+  const pzAsleep = s => storyOn() && !s.solved && (STORY_SEASON < PZ_SEASON[s.id] || (s.id === 0 && !stonesWoken()));
 
   // Local frame helpers
   function pzLocal(Z, w) { const dx = w.x - Z.site.x, dz = w.z - Z.site.z; return { x: dx * Z.c - dz * Z.s, z: dx * Z.s + dz * Z.c }; }
@@ -51,7 +57,7 @@
   // Strikes: every melee swing of the hero passes through here (see the playerStrike wrap below)
   function pzSwing(range, arc) {
     if (G.world !== 'moat' || G.state === 'dead') return;
-    const Z = pzHere(); if (!Z || Z.site.solved || player.position.y > 2.5) return;
+    const Z = pzHere(); if (!Z || Z.site.solved || pzAsleep(Z.site) || player.position.y > 2.5) return;
     const L = pzLocal(Z, player.position), f = fwdOf(P.facing), fx = f.x * Z.c - f.z * Z.s, fz = f.x * Z.s + f.z * Z.c;
     const cosArc = Math.cos(Math.min(Math.PI, Math.max(arc / 2, 1.0)));
     let best = null, bd = Infinity;
@@ -461,6 +467,13 @@
       Z.root.visible = d < 95;
       if (d > s.r + 25 || dt <= 0) return;
       const inside = d < s.r;
+      if (pzAsleep(s)) {
+        if (inside && !Z.inside && !Z.sleepTold) {
+          Z.sleepTold = true;
+          pzTip(Z.title, s.id === 0 ? 'The stones are silent. They are waiting for a song.' : 'The site is sealed. It wakes in a later season of the story.', 6);
+        }
+        Z.inside = inside; if (d < s.r + 4) pzCollide(Z); return;
+      }
       if (inside && !Z.inside) {
         if (!seen[s.id] && !s.solved) { seen[s.id] = 1; pzTip(Z.title, Z.hint(), 8); }
         if (!s.solved && Z.onEnter) Z.onEnter();

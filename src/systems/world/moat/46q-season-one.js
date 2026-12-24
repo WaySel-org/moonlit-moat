@@ -104,7 +104,7 @@
     postU.uEye.value = o;
     if (o > 0.02) { skyU.uHor.value.lerp(SKY_HOR, o * 0.08); skyU.uZen.value.lerp(SKY_ZEN, o * 0.08); }
 
-    updateScene(real); updateUnblinking(real);
+    updateScene(real); updateUnblinking(real); updateGuide(real);
     // The wedding preface plays once per save, after any banner already up has gone
     const pr = s1Prog();
     if (!storyOn() || pr.s1open || SC.on || G.paused || G.state !== 'explore' || G.world !== 'moat') return;
@@ -264,4 +264,39 @@
     if (!storyOn() || pr.s1end) return;
     pr.s1end = 1;
     setTimeout(() => playScene(S1_END), 10500); // after the Ascension banner
+  }
+
+  // ---------- The lantern guide: where to go next in the story, and when ----------
+  // One story step at a time drives the objective line, a marker on the map, a pale beam in the world, and one line
+  // from the lantern whenever the step changes (again if she wanders for two minutes). Story mode in the moat only.
+  const GD = { text: '', t: 0, at: new THREE.Vector3() };
+  const gdBeam = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 60, 8, 1, true), bas(0xffe2a8, { transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }));
+  gdBeam.visible = false; scene.add(gdBeam);
+  function guideStep() {
+    if (!storyOn() || !s1Prog().s1open) return null;
+    const pr = s1Prog(), st = PUZZLE_SITES[0];
+    if (stonesWoken() && !st.solved) return { text: 'Vesthra hummed the wedding song as she fell, and the Singing Stones in the wildlands are answering it. Go and sing it back.', at: pv(st.x, 0, st.z) };
+    if (pr.s1end) return null;
+    if (!G.wardenDown) return { text: 'Grow strong in the wildlands, then challenge the Warden at the castle gate.', at: pv(0, 0, -16) };
+    return { text: 'The ward on the stairs is gone. Climb to the roof and face the brides.', at: pv(0, ROOF.y, -25) };
+  }
+  const baseChapterText = chapterText;
+  chapterText = function (w) { const g = w === 'moat' && guideStep(); return g ? g.text : baseChapterText.apply(this, arguments); };
+  function updateGuide(real) {
+    const g = G.world === 'moat' ? guideStep() : null;
+    gdBeam.visible = !!g && !SC.on;
+    if (!g) { GD.text = ''; return; }
+    GD.at.copy(g.at); gdBeam.position.set(g.at.x, g.at.y + 30, g.at.z);
+    gdBeam.material.opacity = 0.14 + 0.06 * Math.sin(uTime.value * 2);
+    const calm = !SC.on && !G.paused && (G.state === 'explore' || G.state === 'interlude') && ui.banner.hidden;
+    GD.t += calm ? real : 0;
+    const far = flatDist(player.position, g.at) > 30;
+    if (calm && (g.text !== GD.text || (far && GD.t > 120))) { GD.text = g.text; GD.t = 0; showTip('Your lantern', g.text, 7); }
+  }
+  // The minimap: a lantern-gold diamond on the next step
+  function drawGuide(c, X, Z, big) {
+    if (!GD.text || G.world !== 'moat') return;
+    const x = X(GD.at.x), z = Z(GD.at.z), k = big ? 7 : 4.5;
+    c.fillStyle = '#ffe2a8'; c.strokeStyle = '#1a1408'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(x, z - k); c.lineTo(x + k * 0.7, z); c.lineTo(x, z + k); c.lineTo(x - k * 0.7, z); c.closePath(); c.fill(); c.stroke();
   }
