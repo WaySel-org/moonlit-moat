@@ -33,6 +33,32 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: dist, path: dist, retention-days: 7 }
 
+  game-smoke:
+    name: Game smoke test (headless browser)
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: dist }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: tests/smoke/package-lock.json
+      - name: Install Playwright and Chromium
+        working-directory: tests/smoke
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Load the game, fail on errors, record frame numbers
+        working-directory: tests/smoke
+        run: node smoke.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: game-smoke, path: tests/smoke/out, retention-days: 14 }
+
   container:
     name: Container build, smoke test and scan
     needs: validate
