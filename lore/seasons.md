@@ -5,7 +5,10 @@ This page shows only what a released season has revealed; later seasons list a t
 
 ## How a season ships
 - **A chapter file** in `lore/chapters/` with the season's story, written when the season is released.
-- **Story beats in the game:** banners, one-line memories found in the world, boss lines. No cutscenes.
+- **Story beats in the game:** banners, one-line memories found in the world, boss lines, and short in-engine
+  scenes for the big moments (skippable, under 45 seconds, played once per save).
+- **One moat puzzle per season**, woken by a step in that season's world. Free play keeps every puzzle open.
+- **A clear next step:** the game always says where to go next, and what a step is waiting for.
 - **One new puzzle or cross-world chain**, and the world's quest tied into the main story.
 - **An ending beat** that points at the next world.
 - **Release gate:** worlds that are already live stay open to everyone. A season unlocks the story beats for

@@ -6,6 +6,11 @@
   // that came through it crumble. With all five banners flying, the banners bind the Eye into a body of bone and chain
   // over the meadow south of the lake, and the fight (46r-the-unblinking) begins when she walks out to meet it.
   // Flags in G.story.prog: bindOn, lmHeld [0|1 per site], eyeBound, eyeDone. An older save's eyeGate counts as bindOn.
+  // Season gate: the Binding and the Eye are the end of the story and wake only once Season 6 is released
+  // (lore/seasons.md). Until then a save that started the Binding keeps its banners and puzzles but sees none of it,
+  // and a save that already beat the Eye keeps its ending as it was.
+  const EYE_SEASON = 6;
+  const bindOpen = () => storyOn() && STORY_SEASON >= EYE_SEASON;
   const LM_R = 4.5, LM_CAPTURE = 7, LM_WAKE = 50;
   const LM_ARENA = new THREE.Vector3(0, 0, 17);
   const BD = { pr: null, tipT: 0 };
@@ -91,7 +96,7 @@
     const pr = lmProg();
     // Story mode: the Binding starts as soon as the wedding preface has played, so the landmarks, their rifts and
     // the dead are there from the start of the story
-    if (!storyOn() || pr.bindOn || pr.eyeDone || !pr.s1open) return;
+    if (!bindOpen() || pr.bindOn || pr.eyeDone || !pr.s1open) return;
     if (G.story.pending || !ui.banner.hidden || G.world !== 'moat' || (G.state !== 'explore' && G.state !== 'interlude')) return;
     pr.bindOn = 1; saveGame();
     moonEyeOpen(10); moonGlance(4);
@@ -122,16 +127,20 @@
     const pr = lmProg(), tt = uTime.value;
     if (BD.pr !== pr) { BD.pr = pr; LM.forEach(L => { const h = !!pr.lmHeld[L.i]; L.ctl = h ? 1 : 0; L.seal = h ? 1 : 0; L.challenged = false; L.spawnT = 0; }); }
     lmCheckStart();
-    if (storyOn() && pr.bindOn && !pr.eyeDone) loadShamblerModels();
-    const show = storyOn() && G.world === 'moat' && !!(pr.bindOn || pr.eyeDone);
+    if (bindOpen() && pr.bindOn && !pr.eyeDone) loadShamblerModels();
+    // A save that started the Binding before it moved to Season 6: say once a session that the banners wait
+    if (storyOn() && !bindOpen() && pr.bindOn && !pr.eyeDone && !BD.waitTold && G.world === 'moat' && ui.banner.hidden && G.state === 'explore') {
+      BD.waitTold = true; showTip('The banners wait', ['The banners you raised are kept.', 'The Eye cannot be bound yet; the story will come back for it.'], 7);
+    }
+    const show = storyOn() && G.world === 'moat' && ((bindOpen() && !!pr.bindOn) || !!pr.eyeDone);
     LM.forEach(L => { L.g.visible = show; L.rift.visible = show && L.seal < 1 && !pr.eyeDone; });
     lmThreads.forEach(ln => { ln.visible = show && !!pr.eyeBound && !pr.eyeDone; });
     // A new game or a finished story: no stray dead left in the moat
-    if ((!pr.bindOn || !storyOn()) && !UB.on) lmDead.forEach(c => { if (c.alive) { dropMob(c); c.goal = null; c.from = -1; } });
+    if ((!pr.bindOn || !bindOpen()) && !UB.on) lmDead.forEach(c => { if (c.alive) { dropMob(c); c.goal = null; c.from = -1; } });
     if (!show) return;
     const live = realmKey() === 'material' && !G.paused && G.state !== 'dead' && !G.cutscene;
     const dt = live ? Math.max(0, real) : 0;
-    const taking = !!pr.bindOn && !pr.eyeBound && !pr.eyeDone;
+    const taking = bindOpen() && !!pr.bindOn && !pr.eyeBound && !pr.eyeDone;
     BD.tipT = Math.max(0, BD.tipT - dt);
     LM.forEach(L => {
       const held = !!pr.lmHeld[L.i], solved = lmSolved(L.i);
@@ -186,7 +195,7 @@
   }
   function bindingText() {
     const pr = lmProg();
-    if (!storyOn() || pr.eyeDone || !pr.bindOn) return null;
+    if (!bindOpen() || pr.eyeDone || !pr.bindOn) return null;
     if (pr.eyeBound) return 'The Eye is bound over the meadow south of the lake. Go and face it.';
     const n = lmHeldN(), next = LM.find(L => !pr.lmHeld[L.i]);
     return `The Binding · ${n} of ${LM.length} banners raised. ${next ? (lmSolved(next.i) ? `Raise the banner at ${next.title} and seal its rift.` : `Solve ${next.title} while its rift's dead hunt you, then raise its banner.`) : ''}`;
@@ -195,7 +204,7 @@
   // rift, and the bound Eye over the meadow
   function drawLandmarks(c, X, Z, big) {
     const pr = lmProg();
-    if (!storyOn() || (!pr.bindOn && !pr.eyeDone)) return;
+    if (!storyOn() || !((bindOpen() && pr.bindOn) || pr.eyeDone)) return;
     const k = big ? 7 : 4;
     LM.forEach(L => {
       const x = X(L.pos.x), z = Z(L.pos.z), held = pr.lmHeld[L.i];

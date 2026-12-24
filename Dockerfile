@@ -3,12 +3,23 @@
 #   make image && make run        ->  http://localhost:8080   (health: /healthz)
 
 ARG PYTHON_IMAGE=python:3.12-alpine
+ARG NODE_IMAGE=node:22-alpine
 # Stable 1.30 updates are published under nginx/, the publisher's current Docker Hub namespace.
 ARG NGINX_IMAGE=nginx/nginx-unprivileged:1.30-alpine
+
+# ---- tools: the esbuild pinned in package-lock.json, so the image ships minified game.js like a local build.
+# esbuild's native binary is statically linked, so the build stage runs it without node. The lockfile carries the
+# binary for every platform; npm installs only the one for the platform being built (amd64 or arm64).
+FROM ${NODE_IMAGE} AS tools
+WORKDIR /tools
+COPY package.json package-lock.json ./
+RUN npm ci --ignore-scripts --no-audit --no-fund \
+ && mkdir -p /out && cp node_modules/@esbuild/*/bin/esbuild /out/esbuild && /out/esbuild --version
 
 # ---- build: validate content and assemble dist/ (no network, no extra packages)
 FROM ${PYTHON_IMAGE} AS build
 WORKDIR /app
+COPY --from=tools /out/esbuild ./node_modules/.bin/esbuild
 COPY tools ./tools
 COPY src ./src
 COPY content ./content
