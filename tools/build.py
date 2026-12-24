@@ -13,8 +13,14 @@ Steps
 4. Write dist/index.html (it is the only file that names the hashed ones) and dist/healthz.
 5. Write dist/vercel.json: security headers for every path (deploy/headers.json) and cache rules
    (deploy/cache.json): everything under /a/ is immutable, everything else revalidates.
-6. Write .gz copies of text files for nginx's gzip_static, then check the first-load size budget.
+6. Write .gz copies of text files and models. nginx serves the text ones through gzip_static; the game fetches the
+   model ones itself (<name>.glb.gz) and unpacks them in the browser, because static hosts do not compress .glb.
+   Then check the first-load size budget.
 7. Syntax-check game.js with node if it is installed.
+
+game.js and the GLTFLoader are minified with esbuild when it is installed (npm ci, pinned in package-lock.json).
+Without it the build still works and ships them unminified, with a warning. Models are shrunk before they are
+committed, not here: see tools/optimize_models.mjs.
 
 Files under dist/a/ are named by a hash of their bytes, so a file only changes name when it changes,
 and browsers can keep it for a year without asking again.
@@ -108,6 +114,21 @@ def strip_line_comments(code, rel):
     return '\n'.join(out)
 
 
+ESBUILD = ROOT / 'node_modules' / '.bin' / 'esbuild'
+
+
+def minify(js, name):
+    """Minify one script with the pinned esbuild (no bundling: it stays one IIFE), or return it as it is."""
+    if not ESBUILD.exists():
+        print(f'warning: esbuild is not installed (npm ci), so {name} ships unminified', file=sys.stderr)
+        return js
+    r = subprocess.run([str(ESBUILD), '--minify', '--target=es2019', '--loader=js', '--log-level=warning'],
+                       input=js, capture_output=True, encoding='utf-8')
+    if r.returncode != 0:
+        sys.stderr.write(r.stderr); raise SystemExit(f'esbuild could not minify {name}')
+    return r.stdout
+
+
 def build():
     content = load_content()
     clean_dist()
@@ -118,7 +139,7 @@ def build():
         code = strip_line_comments((SRC / 'systems' / rel).read_text(encoding='utf-8'), rel)
         parts.append(f'  // ===== src/systems/{rel} =====\n{code}')
     # Lazy assets: fetched after the game starts, so they sit outside the first-load budget
-    lazy = {'gltfLoader': emit('gltf-loader.js', (ROOT / 'vendor' / 'three-r128-GLTFLoader.js').read_bytes()),
+    lazy = {'gltfLoader': emit('gltf-loader.js', minify((ROOT / 'vendor' / 'three-r128-GLTFLoader.js').read_text(encoding='utf-8'), 'gltf-loader.js')),
             'hero': emit('moonlit-her.glb', (ROOT / 'assets' / 'hero' / 'moonlit-her.glb').read_bytes()),
             'warden': emit('warden.glb', (ROOT / 'assets' / 'bosses' / 'warden.glb').read_bytes()),
             'nyxara': emit('nyxara.glb', (ROOT / 'assets' / 'bosses' / 'nyxara.glb').read_bytes()),
@@ -140,7 +161,7 @@ def build():
     game_js = ('window.MM_CONTENT = ' + json.dumps(content, separators=(',', ':')) + ';\n'
                'window.MM_ASSETS = ' + json.dumps(lazy) + ';\n'
                '(function () {\n' + '\n'.join(parts) + '})();\n')
-    game = emit('game.js', game_js)
+    game = emit('game.js', minify(game_js, 'game.js'))
     three = emit('three.js', (ROOT / 'vendor' / 'three.min.js').read_bytes())
     faces, fonts = font_faces()
     styles = emit('styles.css', '[hidden]{display:none!important}\n' + faces + (SRC / 'styles' / 'game.css').read_text(encoding='utf-8'))
