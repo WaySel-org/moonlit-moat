@@ -31,6 +31,6 @@
     G.huntClock = (G.huntClock || 0) + dt;
     if (G.huntClock < 180) return;
     if (G.realm !== 'material') return;
-    if (G.state === 'explore' && B.state === 'perch') startHunt(false);
+    if (G.state === 'explore' && B.state === 'perch' && !G.cutscene) startHunt(false);
     else if (G.state === 'interlude' && G.wardenDown && (B.state === 'dead' || B.state === 'perch')) startHunt(true);
   }
