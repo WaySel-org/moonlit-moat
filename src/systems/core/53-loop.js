@@ -77,9 +77,29 @@
     if (t > nextFish) { nextFish = t + (reduce ? 4 : 1.2 + Math.random() * 1.8); const a = Math.random() * TAU, rr = Math.random() * (LAKE.r - 1.5); spawnDrop(LAKE.x + Math.cos(a) * rr, LAKE.z + Math.sin(a) * rr, 0.6); }
   }
 
+  // Adaptive resolution. Over each 2 s of frames: slower than 50 fps drops the drawing resolution a step (to 0.75 at
+  // least); faster than 57 fps for dprNeed windows in a row raises it a step (to the starting value). A raise that is too
+  // slow within 4.5 s doubles dprNeed, so a device on the edge settles instead of flickering. Stalls over 250 ms are skipped.
+  let dprN = 0, dprT = 0, dprFast = 0, dprNeed = 3, dprUp = -1e9;
+  function adaptDpr(ms, now) {
+    if (ms > 250) { dprN = dprT = 0; return; }
+    dprN++; dprT += ms;
+    if (dprT < 2000) return;
+    const avg = dprT / dprN;
+    dprN = dprT = 0;
+    let to = DPR;
+    if (avg > 20) {
+      dprFast = 0; to = Math.max(0.75, DPR - 0.25);
+      if (now - dprUp < 4500) dprNeed = Math.min(dprNeed * 2, 48);
+    } else if (avg > 17.5) dprFast = 0;
+    else if (++dprFast >= dprNeed) { dprFast = 0; to = Math.min(DPR_MAX, DPR + 0.25); if (to > DPR) dprUp = now; }
+    if (to !== DPR) setDpr(to);
+  }
+
   function frame(now) {
     // Schedule the next frame first, so one bad frame can never stop the game
     requestAnimationFrame(frame);
+    adaptDpr(now - last, now);
     const real = Math.min(0.05, (now - last) / 1000); last = now;
     // A zero delta still lets contact checks resolve. Keep simulation out of paused/menu frames.
     if (!G.shop && !G.paused && !G.menu) stepGame(real);
